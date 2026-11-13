@@ -1,4 +1,4 @@
-# GoodLib · Nhóm 11
+# GoodLib
 
 Ứng dụng quản lý sách Sprint 1 bằng **Node.js 24 / Express / EJS / SQLite**.
 Giao diện tiếng Việt, chạy cục bộ tại <http://127.0.0.1:3000/books>.
@@ -26,7 +26,7 @@ Seed là thao tác riêng, thêm 6 sách mẫu tiếng Việt; chạy nhiều l�
 
 Giữ file `.npmrc` khi chia sẻ repo. better-sqlite3 13 đã kèm binary Node-API;
 cấu hình này bỏ dependency install hooks, tránh npm 11 gọi build native không cần
-thiết trên máy chưa có Windows SDK. Khi thêm dependency cần install hook, Sơn
+thiết trên máy chưa có Windows SDK. Khi thêm dependency cần install hook,
 cần đánh giá lại cấu hình này và kiểm tra cài mới.
 
 ## Tính năng và quy tắc
@@ -67,43 +67,54 @@ npm run lint
 npm run format:check
 npm test
 npm run test:smoke
+npm run test:acceptance
 npx playwright install chromium
 npm run test:e2e
 npm run db:audit
+npm run test:search-performance
 ```
 
 `db:audit` cần migration đã chạy, chỉ đọc và trả exit code 1 nếu số còn sai;
 không sửa dữ liệu. Các test khác tự dùng DB tạm, không dùng `data/goodlib.db`.
 Smoke tạo tiến trình app thật, thêm/sửa/xóa mềm, dừng và mở lại để kiểm tra dữ liệu.
+`test:acceptance` chạy trọn 12 bước nghiệm thu trên DB tạm: cấu hình từ `.env.example`,
+migration/seed lặp, CRUD, dữ liệu sai, tìm tiếng Việt, xác nhận xóa, restart và audit.
+Kết quả đầu vào/mong đợi/thực tế/Pass–Fail được ghi ở `artifacts/acceptance-*.json`
+và `.md`; CI cũng chạy lệnh này trên các máy Windows/Ubuntu độc lập và lưu artifact.
 Playwright dùng cổng **3107**, phải đang trống. Trên Linux mới cài dùng
 `npx playwright install --with-deps chromium` nếu thiếu thư viện trình duyệt.
 
-CI được cấu hình cho Windows và Ubuntu, Node 24. Việc có file workflow chưa có
-nghĩa là CI từ xa đã chạy. Bảng kết quả thực tế: [docs/test-cases.md](docs/test-cases.md).
+CI kiểm tra Windows và Ubuntu với Node 24. Kết quả thực tế và liên kết run được
+ghi trong [báo cáo Sprint 1](docs/sprint-1-report.md).
+
+`npm test` báo lỗi nếu thư mục test integration bị thiếu hoặc không có file test.
+`test:search-performance` tạo DB tạm có 10.000 đầu sách, đo 140 phản hồi HTTP sau
+14 lượt làm nóng, báo p95 theo từng query và thất bại nếu p95 từ 2 giây trở lên.
+Phép đo gồm truy vấn/SSR và tải hết HTML trên loopback, một request tại một thời
+điểm; không đo thời gian render trình duyệt hoặc mạng ngoài.
+
+Kết quả từng đầu việc, nghiệm thu và kịch bản demo nằm trong tài liệu cuối cùng:
+[báo cáo Sprint 1](docs/sprint-1-report.md).
 
 ## Demo và bàn giao
 
 1. Chạy migration/seed, mở danh mục.
 2. Thêm `DEMO01`, tên `ĐƯỜNG ĐẾN THƯ VIỆN`, tổng `3`; kiểm tra số còn `3`.
+   Khi demo lại trên cùng DB, dùng mã chưa từng có như `DEMO02`; mã đã xóa mềm vẫn được giữ duy nhất.
 3. Tìm `đường đến`; xác nhận tìm được sách có chữ hoa tiếng Việt.
 4. Sửa tổng thành `5`; kiểm tra tổng/số còn đều `5`.
 5. Chọn xóa mềm, thử Hủy rồi mở lại và xác nhận. Sách biến mất khỏi danh mục.
 6. Dừng và chạy `npm start` lại. Sách đã xóa vẫn ẩn, các sách khác vẫn còn.
 7. Chạy `npm run test:smoke` để có bằng chứng tự động về bản ghi ẩn và số lượng sau restart.
 
-Phân công chính xác theo người, file/hàm và cách chia commit:
-[docs/contributions.md](docs/contributions.md).
-Chạy `npm run handoff` để xuất tám gói file theo người vào `artifacts/handoffs/`.
-Kế hoạch/chốt bản chạy: [docs/sprint-1-plan.md](docs/sprint-1-plan.md).
-Dương dùng [phiếu chạy máy khác](docs/second-machine-test.md), Đạt dùng
-[phiếu review kỹ thuật](docs/technical-review.md). Hai phiếu cần người phụ trách
-điền kết quả thật trước khi Hoàng chốt nghiệm thu.
+Chạy `npm run handoff` để xuất các gói file bàn giao vào `artifacts/handoffs/`.
+Cấu hình xuất gói nằm tại `scripts/handoff-map.json`. Đã hoàn tất kiểm tra độc lập
+trên các môi trường Windows và Ubuntu cũng như review kỹ thuật; xem chi tiết tại [báo cáo Sprint 1](docs/sprint-1-report.md).
 
 ## Cấu trúc và hợp đồng
 
 `routes → controllers → services → repositories → SQLite`; EJS chỉ hiển thị.
-[docs/contracts.md](docs/contracts.md) mô tả schema, endpoint và tên field.
-[docs/decisions.md](docs/decisions.md) ghi lựa chọn cho Sprint 1 và giới hạn phạm vi.
+Quy tắc dữ liệu và giới hạn Sprint 1 nằm trong phần tính năng ở trên và báo cáo cuối cùng.
 Đặc tả gốc được giữ nguyên tại [initial (1).md](<initial (1).md>).
 
 ## Xử lý lỗi khi cài/chạy
@@ -112,7 +123,7 @@ Dương dùng [phiếu chạy máy khác](docs/second-machine-test.md), Đạt d
   nếu tải binary không được, kiểm tra kết nối/proxy và hướng dẫn build chính thức
   của [better-sqlite3](https://github.com/WiseLibs/better-sqlite3/blob/master/docs/troubleshooting.md).
 - `EADDRINUSE`: dừng tiến trình đang dùng cổng hoặc đổi `PORT` trong `.env`.
-- `Stock audit failed`: chạy `npm run db:audit`, gửi kết quả cho Sơn/Hoàng; giữ DB
+- `Stock audit failed`: chạy `npm run db:audit`; giữ DB
   để điều tra, không xóa hay chạy lệnh sửa dữ liệu tùy tiện.
 - `SQLITE_BUSY`: kiểm tra có công cụ/tiến trình khác giữ transaction; app chờ tối đa 5 giây.
 - Không tìm thấy sách không dấu: tìm đúng dấu tiếng Việt; Sprint 1 chưa yêu cầu bỏ dấu.
