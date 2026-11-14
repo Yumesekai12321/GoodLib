@@ -1,4 +1,4 @@
-﻿# GoodLib · Báo cáo Sprint 1
+# GoodLib · Báo cáo Sprint 1
 
 Ngày chốt kỹ thuật thực tế: **13/11/2026**.
 Tài liệu tổng kết kết quả thực hiện, đối chiếu nghiệm thu và kiểm thử cho Sprint 1 của GoodLib.
@@ -48,6 +48,14 @@ Benchmark đã đo trước đó trên 10.000 sách: p95 HTTP loopback khoảng 
 concurrency 1; đây là kết quả theo môi trường đã ghi, không suy rộng sang nhiều
 người đồng thời hoặc mạng ngoài.
 
+## Review và Retrospective
+
+Bản chạy Sprint 1 đã nghiệm thu kỹ thuật theo mục Chất lượng và bằng chứng.
+Hồ sơ đối chiếu chưa có biên bản để xác nhận các buổi Scrum của nhóm. Dùng
+bản chạy và kết quả nghiệm thu làm đầu vào cho Review. Ghi quyết định và phản hồi
+thực tế vào backlog, rồi ghi hành động cải tiến, người phụ trách và hạn kiểm
+lại khi nhóm chốt Retrospective. [Scrum Guide](https://scrumguides.org/scrum-guide.html#sprint-review)
+
 ## Kịch bản demo 3–5 phút
 
 1. Theo README: `npm ci`, sao chép cấu hình nếu chưa có, migration, seed rồi `npm start`.
@@ -66,3 +74,7 @@ DB riêng; không cần xóa DB thật để demo lại.
 
 Độc giả, mượn/trả, gia hạn, tài khoản/phân quyền và thống kê dành cho sprint sau.
 Bản này dùng cục bộ, không phải cấu hình triển khai công khai.
+
+Các quyết định áp dụng từ Sprint 2 trở đi được ghi trong
+[đặc tả Sprint 2–3](../specs/001-circulation-and-access/spec.md). Phần trình bày
+Sprint 1 ở trên phản ánh bản bàn giao đã nghiệm thu.
