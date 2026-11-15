@@ -6,7 +6,7 @@
 >
 > **Sources:** Product vision PowerPoint (17 slides) and Agile WBS spreadsheet (`Ke hoach du an`, S1–S4).
 >
-> **Authority:** An approved SRS/decision log supersedes this document. The spreadsheet is the execution baseline where it conflicts with the presentation.
+> **Authority:** An approved SRS/decision log supersedes this document. For Sprint 2–3, use the confirmed workbook mapping and decisions in [the current specification](specs/001-circulation-and-access/spec.md). This baseline retains the earlier assumptions for reference.
 >
 > **User-facing language:** Vietnamese. **Source code, identifiers, commits, tests:** English.
 
