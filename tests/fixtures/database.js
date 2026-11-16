@@ -36,11 +36,26 @@ export function fixture(t) {
   };
 }
 
-export function addLoanFixture(db, bookId, count = 2) {
-  // Test-only minimal S2 adapter contract; no readers/loans feature is shipped in S1.
-  db.exec(
-    'CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL REFERENCES books(id), returned_on TEXT) STRICT',
+export function addLoanFixture(db, bookId, openCount = 2, returnedCount = 0) {
+  const now = new Date().toISOString();
+  const readerId = Number(
+    db
+      .prepare(
+        `INSERT INTO readers
+        (code, full_name, name_search, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(`TEST${Date.now()}`, 'Test Reader', 'test reader', now, now).lastInsertRowid,
   );
-  for (let i = 0; i < count; i++) db.prepare('INSERT INTO loans (book_id) VALUES (?)').run(bookId);
-  db.prepare('UPDATE books SET available_quantity=total_quantity-? WHERE id=?').run(count, bookId);
+  const insertLoan = db.prepare(`INSERT INTO loans
+    (reader_id, book_id, borrowed_on, due_on, returned_on, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  for (let i = 0; i < openCount; i++)
+    insertLoan.run(readerId, bookId, '2026-11-01', '2026-11-15', null, now, now);
+  for (let i = 0; i < returnedCount; i++)
+    insertLoan.run(readerId, bookId, '2026-11-01', '2026-11-15', '2026-11-08', now, now);
+  db.prepare('UPDATE books SET available_quantity=total_quantity-? WHERE id=?').run(
+    openCount,
+    bookId,
+  );
 }
