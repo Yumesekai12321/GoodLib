@@ -35,8 +35,7 @@ test('BK-03A: edit all metadata and total updates available stock in S1', async 
 test('BK-03: total below open loans is rejected atomically; valid edit subtracts only unreturned copies', async (t) => {
   const { app, db, create } = fixture(t);
   const id = create();
-  addLoanFixture(db, id);
-  db.prepare('INSERT INTO loans (book_id, returned_on) VALUES (?, ?)').run(id, '2026-11-08');
+  addLoanFixture(db, id, 2, 1);
   const before = db.prepare('SELECT * FROM books WHERE id=?').get(id);
   await request(app)
     .post(`/books/${id}`)
