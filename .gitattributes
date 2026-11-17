@@ -6,3 +6,5 @@
 *.md text eol=lf
 *.ejs text eol=lf
 *.yml text eol=lf
+/.specify/.gitignore text eol=lf
+/.specify/scripts/** text eol=lf
