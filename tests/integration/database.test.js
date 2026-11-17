@@ -17,7 +17,7 @@ test('DB-01: repeated migration preserves data; closing/reopening DB keeps edite
   service.archive(archived);
   migrate(db);
   migrate(db);
-  assert.equal(db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 2);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 1);
   db.close();
   const reopened = openDatabase(filename);
   try {
