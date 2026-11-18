@@ -1,10 +1,12 @@
 import { bookSchema, idSchema, listSchema, fieldErrors } from '../validators/bookSchemas.js';
+import { maxBookCopies } from '../config/catalogPolicy.js';
 import { DomainError } from '../utils/errors.js';
 
 const emptyBook = {
   code: '',
   title: '',
   author: '',
+  isbn: '',
   category: '',
   published_year: '',
   total_quantity: '0',
@@ -23,9 +25,13 @@ export function bookController(service) {
   }
 
   function form(res, values, errors = {}, id = null, status = 200) {
-    return res
-      .status(status)
-      .render('books/form', { pageTitle: id ? 'Sửa sách' : 'Thêm sách', values, errors, id });
+    return res.status(status).render('books/form', {
+      pageTitle: id ? 'Sửa sách' : 'Thêm sách',
+      values,
+      errors,
+      id,
+      maxBookCopies,
+    });
   }
 
   function save(req, res, id = null) {
