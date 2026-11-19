@@ -20,10 +20,17 @@ const queries = [
   'ĐẤT RỪNG'.normalize('NFD'),
   '%',
   'không có sách',
+  'tô hoài',
+  '978-60402-9999',
 ];
 const percentile95 = (samples) =>
   [...samples].sort((a, b) => a - b)[Math.ceil(samples.length * 0.95) - 1];
 const round = (value) => Number(value.toFixed(2));
+function benchmarkIsbn(index) {
+  const prefix = `97860402${String(index).padStart(4, '0')}`;
+  const sum = [...prefix].reduce((total, digit, i) => total + Number(digit) * (i % 2 ? 3 : 1), 0);
+  return `${prefix}${(10 - (sum % 10)) % 10}`;
+}
 
 try {
   migrate(db);
@@ -33,13 +40,14 @@ try {
       service.create({
         code: `BK${String(i).padStart(5, '0')}`,
         title: `${i % 2 ? 'ĐẤT RỪNG PHƯƠNG NAM' : 'Tủ sách khoa học'} ${i}`,
-        author: 'Tác giả mẫu',
+        author: i % 4 === 0 ? 'Tô Hoài' : 'Tác giả mẫu',
+        isbn: benchmarkIsbn(i),
         category: 'Sách mẫu',
         published_year: 2026,
         total_quantity: 3,
       });
   }).immediate();
-  server = createApp(db).listen(0, '127.0.0.1');
+  server = createApp(db, { auth: false }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const baseURL = `http://127.0.0.1:${server.address().port}/books`;
   const samples = queries.map(() => []);

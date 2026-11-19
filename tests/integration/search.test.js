@@ -14,9 +14,9 @@ test('BK-05: Vietnamese case-insensitive contains search supports NFC/NFD and re
   assert.match(unaccented.text, /Không tìm thấy sách phù hợp/);
 });
 
-test('BK-05B: search only matches code/title and treats wildcard and SQL text literally', async (t) => {
+test('BK-05B: search excludes category and treats wildcard and SQL text literally', async (t) => {
   const { app, create } = fixture(t);
-  create({ author: 'Secret author', category: 'Secret category' });
+  create({ author: 'Different author', category: 'Secret category' });
   for (const q of ['Secret', '%', '_', "' OR 1=1 --"]) {
     const response = await request(app).get('/books').query({ q }).expect(200);
     assert.match(response.text, /Không tìm thấy sách phù hợp/);
