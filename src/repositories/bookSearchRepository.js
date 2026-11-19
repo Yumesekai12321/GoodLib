@@ -1,13 +1,18 @@
-export function searchActiveBooks(db, query, page, pageSize = 10) {
+export function searchActiveBooks(db, query, isbn, page, pageSize = 10) {
   // instr treats % and _ literally. Vietnamese case folding happens in application code.
-  const where = 'is_active = 1 AND (instr(lower(code), @q) > 0 OR instr(title_search, @q) > 0)';
+  const isbnMatch =
+    isbn.length === 13
+      ? 'id IN (SELECT id FROM books WHERE is_active=1 AND isbn=@isbn)'
+      : "(@isbn != '' AND instr(isbn, @isbn) > 0)";
+  const where = `is_active = 1 AND (instr(lower(code), @q) > 0 OR instr(title_search, @q) > 0
+    OR instr(author_search, @q) > 0 OR ${isbnMatch})`;
   const total = db
     .prepare(`SELECT count(*) AS count FROM books WHERE ${where}`)
-    .get({ q: query }).count;
+    .get({ q: query, isbn }).count;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.min(page, pages);
   const books = db
     .prepare(`SELECT * FROM books WHERE ${where} ORDER BY id DESC LIMIT @limit OFFSET @offset`)
-    .all({ q: query, limit: pageSize, offset: (currentPage - 1) * pageSize });
+    .all({ q: query, isbn, limit: pageSize, offset: (currentPage - 1) * pageSize });
   return { books, pagination: { page: currentPage, pages, total, pageSize } };
 }
