@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<a class="back-link" href="/readers">← Độc giả</a>
+<section class="page-heading compact"><h1><%= pageTitle %></h1></section>
+<% if (Object.keys(errors).length) { %>
+  <div class="alert alert-error" role="alert" tabindex="-1" data-error-summary>
+    <strong>Chưa thể lưu độc giả.</strong>
+    <% if (errors._form) { %><p><%= errors._form %></p><% } else { %><p>Kiểm tra các trường bên dưới.</p><% } %>
+  </div>
+<% } %>
+<form class="book-form" method="post" action="<%= id ? '/readers/' + id : '/readers' %>" data-save-form>
+  <%- include('../partials/csrf') %>
+  <div class="form-section-heading"><p><span aria-hidden="true">*</span> Trường bắt buộc</p></div>
+  <div class="form-grid">
+    <%- include('../partials/formField', { name: 'code', label: 'Mã độc giả', type: 'text', required: true, wide: false, help: '1–32 ký tự A–Z, số, _ hoặc -. Hệ thống tự chuyển thành chữ hoa.' }) %>
+    <%- include('../partials/formField', { name: 'full_name', label: 'Họ và tên', type: 'text', required: true, wide: false, help: 'Tối đa 200 ký tự.' }) %>
+    <%- include('../partials/formField', { name: 'email', label: 'Email', type: 'email', required: false, wide: false, help: 'Không bắt buộc. Tối đa 200 ký tự.' }) %>
+    <%- include('../partials/formField', { name: 'phone', label: 'Điện thoại', type: 'tel', required: false, wide: false, help: 'Không bắt buộc. Tối đa 50 ký tự.' }) %>
+  </div>
+  <div class="form-actions">
+    <a class="button button-secondary" href="/readers">Hủy</a>
+    <button class="button button-primary" type="submit"><%= id ? 'Lưu thay đổi' : 'Thêm độc giả' %></button>
+  </div>
+</form>
+<%- include('../partials/footer') %>

@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+<a class="back-link" href="/readers">← Độc giả</a>
+<section class="confirmation-card">
+  <h1>Xóa mềm độc giả?</h1>
+  <p><strong><%= reader.code %> · <%= reader.full_name %></strong></p>
+  <p>Độc giả sẽ bị ẩn khỏi danh sách. Hệ thống vẫn lưu hồ sơ và lịch sử mượn.</p>
+  <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+  <form method="post" action="/readers/<%= reader.id %>/archive" data-save-form>
+    <%- include('../partials/csrf') %>
+    <input type="hidden" name="confirm" value="yes" />
+    <div class="form-actions">
+      <a class="button button-secondary" href="/readers">Hủy</a>
+      <button class="button button-danger" type="submit">Xác nhận xóa mềm</button>
+    </div>
+  </form>
+</section>
+<%- include('../partials/footer') %>

@@ -1,0 +1,12 @@
+<%- include('../partials/header') %>
+<a class="back-link" href="/books/<%= book.id %>/copies">← Các cuốn sách</a>
+<section class="page-heading compact"><div><h1><%= pageTitle %></h1><p class="subtitle"><%= book.code %> · <%= book.title %></p></div></section>
+<% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert" tabindex="-1" data-error-summary><strong>Chưa thể lưu cuốn sách.</strong><% if (errors._form) { %><p><%= errors._form %></p><% } %></div><% } %>
+<form class="book-form" method="post" action="/books/<%= book.id %>/copies<%= id ? '/' + id : '' %>" data-save-form>
+  <%- include('../partials/csrf') %>
+  <div class="form-grid">
+    <%- include('../partials/formField', { name: 'code', label: 'Mã cuốn', type: 'text', required: true, wide: true, help: 'Tối đa 32 ký tự A–Z, số, _ hoặc -. Mỗi mã thuộc về một cuốn sách.' }) %>
+  </div>
+  <div class="form-actions"><a class="button button-secondary" href="/books/<%= book.id %>/copies">Hủy</a><button class="button button-primary" type="submit"><%= id ? 'Lưu mã cuốn' : 'Thêm cuốn sách' %></button></div>
+</form>
+<%- include('../partials/footer') %>

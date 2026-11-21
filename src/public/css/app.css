@@ -12,7 +12,9 @@ a {
   text-underline-offset: 4px;
 }
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 button,
@@ -40,7 +42,8 @@ p {
   padding: 22px 36px;
   display: flex;
   align-items: center;
-  gap: 55px;
+  flex-wrap: wrap;
+  gap: 28px;
 }
 .brand {
   display: inline-flex;
@@ -64,11 +67,24 @@ p {
   color: #b28735;
   margin-left: -10px;
 }
-.header-inner nav a {
+.main-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.main-nav a {
   text-decoration: none;
   font-weight: 600;
-  border-bottom: 2px solid var(--green);
-  padding-bottom: 8px;
+  border-bottom: 2px solid transparent;
+  padding-block: 8px;
+}
+.main-nav a:hover,
+.main-nav a[aria-current='page'] {
+  border-bottom-color: var(--green);
+}
+.logout-form {
+  margin-left: auto;
 }
 .sprint-label {
   margin-left: auto;
@@ -197,7 +213,9 @@ h2 {
   margin-bottom: 6px;
   color: var(--muted);
 }
-input {
+input,
+select,
+textarea {
   width: 100%;
   border: 1px solid #bdcbbf;
   border-radius: 7px;
@@ -205,6 +223,9 @@ input {
   min-height: 44px;
   padding: 10px 12px;
   color: var(--ink);
+}
+textarea {
+  resize: vertical;
 }
 input::placeholder {
   color: #718078;
@@ -463,14 +484,15 @@ tbody tr:last-child td {
 @media (max-width: 700px) {
   .header-inner {
     padding: 18px 20px;
-    gap: 24px;
+    gap: 10px;
   }
   .sprint-label {
     display: none;
   }
   .header-inner nav {
     font-size: 12px;
-    margin-left: auto;
+    order: 1;
+    width: 100%;
   }
   .container {
     padding: 30px 16px 40px;

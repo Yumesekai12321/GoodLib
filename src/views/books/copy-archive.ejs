@@ -1,0 +1,11 @@
+<%- include('../partials/header') %>
+<a class="back-link" href="/books/<%= book.id %>/copies">← Các cuốn sách</a>
+<section class="confirmation-card"><h1>Xóa mềm cuốn sách?</h1><p><strong><%= copy.code %> · <%= book.title %></strong></p><p>Cuốn này sẽ bị ẩn và mã vẫn được lưu trong hệ thống.</p>
+  <%- include('../partials/flash') %>
+  <form method="post" action="/books/<%= book.id %>/copies/<%= copy.id %>/archive" data-save-form>
+    <%- include('../partials/csrf') %>
+    <input type="hidden" name="confirm" value="yes" />
+    <div class="form-actions"><a class="button button-secondary" href="/books/<%= book.id %>/copies">Hủy</a><button class="button button-danger" type="submit">Xác nhận xóa mềm</button></div>
+  </form>
+</section>
+<%- include('../partials/footer') %>
