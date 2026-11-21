@@ -12,9 +12,26 @@
     <a class="skip-link" href="#main">Đến nội dung chính</a>
     <header class="app-header">
       <div class="header-inner">
-        <a class="brand" href="/books"><span class="brand-mark" aria-hidden="true">G</span>GoodLib<span class="brand-dot">.</span></a>
-        <nav aria-label="Điều hướng chính"><a href="/books" aria-current="page">Danh mục sách</a></nav>
-        <span class="sprint-label">Nhóm 11 · Sprint 1</span>
+        <% const path = typeof currentPath === 'string' ? currentPath : ''; %>
+        <% const user = typeof currentUser === 'undefined' ? null : currentUser; %>
+        <% const reader = user?.role === 'READER'; %>
+        <a class="brand" href="<%= reader ? '/catalog' : '/books' %>"><span class="brand-mark" aria-hidden="true">G</span>GoodLib<span class="brand-dot">.</span></a>
+        <% if (reader) { %>
+          <nav class="main-nav" aria-label="Điều hướng chính">
+            <a href="/catalog" <% if (path === '/catalog') { %>aria-current="page"<% } %>>Danh mục sách</a>
+          </nav>
+        <% } else if (path !== '/login' || user) { %>
+          <nav class="main-nav" aria-label="Điều hướng chính">
+            <a href="/books" <% if (path.startsWith('/books')) { %>aria-current="page"<% } %>>Danh mục sách</a>
+            <a href="/readers" <% if (path.startsWith('/readers')) { %>aria-current="page"<% } %>>Độc giả</a>
+          </nav>
+        <% } %>
+        <% if (user) { %>
+          <form class="logout-form" action="/logout" method="post">
+            <%- include('csrf') %>
+            <button type="submit" class="button button-secondary">Đăng xuất</button>
+          </form>
+        <% } %>
       </div>
     </header>
     <main id="main" class="container">

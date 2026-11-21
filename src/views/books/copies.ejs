@@ -1,0 +1,31 @@
+<%- include('../partials/header') %>
+<a class="back-link" href="/books">← Danh mục sách</a>
+<section class="page-heading compact">
+  <div><h1><%= book.title %></h1><p class="subtitle"><%= book.code %> · <%= book.available_quantity %> / <%= book.total_quantity %> cuốn có sẵn</p></div>
+  <a class="button button-primary" href="/books/<%= book.id %>/copies/new">Thêm cuốn sách</a>
+</section>
+<%- include('../partials/flash') %>
+<section class="catalog" aria-label="Các cuốn sách">
+  <div class="catalog-toolbar"><h2>Các cuốn sách</h2></div>
+  <% if (!copies.length) { %>
+    <div class="empty-state"><h3>Chưa có cuốn sách nào</h3><p>Thêm cuốn sách để nhập mã và theo dõi tình trạng mượn.</p></div>
+  <% } else { %>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng các cuốn sách">
+      <table><thead><tr><th scope="col">Mã cuốn</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+        <tbody><% for (const copy of copies) { %><tr>
+          <td><span class="book-code"><%= copy.code %></span></td>
+          <td><span class="badge <%= copy.on_loan ? 'badge-neutral' : 'badge-green' %>"><%= copy.on_loan ? 'Đang mượn' : 'Có sẵn' %></span></td>
+          <td class="actions"><a href="/books/<%= book.id %>/copies/<%= copy.id %>/edit" aria-label="Sửa cuốn <%= copy.code %>">Sửa</a><% if (!copy.on_loan) { %><a class="danger-link" href="/books/<%= book.id %>/copies/<%= copy.id %>/archive" aria-label="Xóa mềm cuốn <%= copy.code %>">Xóa mềm</a><% } %></td>
+        </tr><% } %></tbody>
+      </table>
+    </div>
+    <% if (pages > 1) { %><div class="catalog-bottom">
+      <nav class="pagination" aria-label="Phân trang các cuốn sách">
+        <% if (page > 1) { %><a href="?page=<%= page - 1 %>">Trước</a><% } %>
+        <span>Trang <%= page %> / <%= pages %></span>
+        <% if (page < pages) { %><a href="?page=<%= page + 1 %>">Sau</a><% } %>
+      </nav>
+    </div><% } %>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>
