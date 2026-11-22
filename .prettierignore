@@ -5,4 +5,5 @@ data/
 test-results/
 playwright-report/
 artifacts/
+/.serena/
 
