@@ -1,12 +1,20 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Tên đăng nhập').fill('goodlib-test');
+  await page.getByLabel('Mật khẩu').fill('Goodlib-browser-test-2026!');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await expect(page).toHaveURL('/books');
+});
+
 test('E2E-01: add → Vietnamese search → edit → cancel/confirm archive', async ({ page }) => {
   await page.goto('/books');
   await page.screenshot({ path: 'artifacts/books-desktop.png', fullPage: true });
   await page.getByRole('link', { name: 'Thêm sách', exact: true }).click();
   await page.getByRole('textbox', { name: 'Mã sách', exact: true }).fill('DEMO01');
   await page.getByRole('textbox', { name: 'Tên sách', exact: true }).fill('ĐƯỜNG ĐẾN THƯ VIỆN');
-  await page.getByLabel('Tác giả', { exact: true }).fill('Nhóm 11');
+  await page.getByLabel('Tác giả', { exact: true }).fill('GoodLib');
   await page.getByRole('spinbutton', { name: 'Tổng số cuốn', exact: true }).fill('3');
   await page.screenshot({ path: 'artifacts/books-form.png', fullPage: true });
   await expect(page.locator('input[name="available_quantity"]')).toHaveCount(0);

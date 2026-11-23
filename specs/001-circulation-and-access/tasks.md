@@ -2,12 +2,12 @@
 
 ## Sprint 2
 
-- [ ] T001 · 2.1 Đối chiếu nguồn và cập nhật SRS trong `spec.md`.
-- [ ] T002 · 2.2 US-02 Tích hợp ADMIN, LIBRARIAN và READER trong auth và portal.
-- [ ] T003 · 2.3 US-03 Bổ sung bản sách và hợp đồng tồn kho cho đầu sách.
-- [ ] T004 · 2.4 US-04 Quản lý hồ sơ/mã thẻ độc giả.
-- [ ] T005 · 2.5–2.7 US-09 và hồi quy CRUD, phân quyền, kiểm thử tìm kiếm.
-- [ ] T006 · 2.8 Xác minh increment và hồi quy cục bộ.
+- [x] T001 · 2.1 Đối chiếu nguồn và cập nhật SRS trong `spec.md`.
+- [x] T002 · 2.2 US-02 Tích hợp ADMIN, LIBRARIAN và READER trong auth và portal.
+- [x] T003 · 2.3 US-03 Bổ sung bản sách và hợp đồng tồn kho cho đầu sách.
+- [x] T004 · 2.4 US-04 Quản lý hồ sơ/mã thẻ độc giả.
+- [x] T005 · 2.5–2.7 US-09 và hồi quy CRUD, phân quyền, kiểm thử tìm kiếm.
+- [x] T006 · 2.8 Xác minh increment và hồi quy cục bộ.
 
 ## Sprint 3
 
