@@ -7,6 +7,11 @@ import { arch, platform, release, tmpdir } from 'node:os';
 import path from 'node:path';
 import { projectRoot } from '../src/config/paths.js';
 import { openDatabase } from '../src/db/connection.js';
+import {
+  createHttpClient,
+  provisionHttpAccount,
+  testSessionEnvironment,
+} from '../tests/fixtures/http-auth.js';
 
 const folder = mkdtempSync(path.join(tmpdir(), 'goodlib-acceptance-'));
 const filename = path.join(folder, 'acceptance.db');
@@ -17,8 +22,15 @@ reservation.listen(0, '127.0.0.1');
 await once(reservation, 'listening');
 const port = reservation.address().port;
 await new Promise((resolve) => reservation.close(resolve));
-const env = { ...process.env, DB_PATH: filename, HOST: '127.0.0.1', PORT: String(port) };
+const env = {
+  ...process.env,
+  ...testSessionEnvironment(),
+  DB_PATH: filename,
+  HOST: '127.0.0.1',
+  PORT: String(port),
+};
 const baseURL = `http://127.0.0.1:${port}`;
+const client = createHttpClient(baseURL);
 const gitCommit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: projectRoot, encoding: 'utf8' });
 const gitStatus = spawnSync('git', ['status', '--porcelain'], {
   cwd: projectRoot,
@@ -112,17 +124,12 @@ async function stop() {
   await exited;
 }
 async function get(route) {
-  const response = await fetch(baseURL + route, { signal: AbortSignal.timeout(10000) });
+  const response = await client.request(route);
   assert.equal(response.status, 200);
   return response.text();
 }
 async function post(route, values, expected = 303) {
-  const response = await fetch(baseURL + route, {
-    method: 'POST',
-    body: new URLSearchParams(values),
-    redirect: 'manual',
-    signal: AbortSignal.timeout(10000),
-  });
+  const response = await client.request(route, values);
   const html = await response.text();
   assert.equal(response.status, expected, html.slice(0, 300));
 }
@@ -143,14 +150,14 @@ try {
   await step(
     'AC-01',
     'Cấu hình từ .env.example; migration hai lần',
-    'Một ledger, DB mới không có sách',
+    'Sáu migration được ghi một lần, DB mới không có sách',
     () => {
       run('scripts/migrate.js');
       run('scripts/migrate.js');
       const data = snapshot();
-      assert.equal(data.migrations, 1);
+      assert.equal(data.migrations, 6);
       assert.equal(data.books.length, 0);
-      return 'Migration 2 lần thành công; ledger=1, books=0.';
+      return 'Migration 2 lần thành công với 6 mục trong ledger và 0 sách.';
     },
   );
   await step('AC-02', 'Seed hai lần theo README', 'Thêm 6 rồi 0 sách, không trùng', () => {
@@ -161,10 +168,12 @@ try {
   });
   await step(
     'AC-03',
-    'Khởi động server thật và GET /books',
+    'Khởi động server thật, đăng nhập và GET /books',
     'HTTP 200, 6 sách, đủ nút và ô tìm',
     async () => {
+      const credentials = await provisionHttpAccount(filename);
       await start();
+      await client.login(credentials);
       const html = await get('/books');
       assert.equal((html.match(/class="book-code"/g) || []).length, 6);
       for (const pattern of [/\/books\/new/, /\/edit/, /\/archive/, /name="q"/])
@@ -253,7 +262,7 @@ try {
       await post(`/books/${bookId}/archive`, { confirm: 'yes' });
       assert.doesNotMatch(await get('/books'), /class="book-code">MAY2/);
       assert.equal(snapshot().books.find((row) => row.id === bookId).is_active, 0);
-      const response = await fetch(`${baseURL}/books/${bookId}/edit`);
+      const response = await client.request(`/books/${bookId}/edit`);
       await response.text();
       assert.equal(response.status, 404);
       return 'Xác nhận bắt buộc; row inactive vẫn giữ; danh sách ẩn và sửa trả 404.';
@@ -306,7 +315,7 @@ try {
   await stop();
   const outputFolder = path.join(projectRoot, 'artifacts');
   mkdirSync(outputFolder, { recursive: true });
-  const reportPath = path.join(outputFolder, `acceptance-${platform()}`);
+  const reportPath = path.join(outputFolder, `acceptance-catalog-regression-${platform()}`);
   writeFileSync(`${reportPath}.json`, JSON.stringify(report, null, 2) + '\n');
   const cell = (value) => String(value).replaceAll('|', '\\|').replaceAll('\n', '<br>');
   const rows = report.steps.map(
@@ -315,7 +324,7 @@ try {
   );
   writeFileSync(
     `${reportPath}.md`,
-    `# Kết quả chạy nghiệm thu Sprint 1\n\nNgày UTC: ${report.date}\n\nCommit: ${report.commit}\n\nMôi trường: ${report.environment.os}, Node ${report.environment.node}\n\nKết quả: **${report.status}**, ${report.steps.filter((row) => row.status === 'PASS').length}/12 bước đạt.\n\n| ID | Đầu vào | Mong đợi | Thực tế | Pass/Fail |\n| --- | --- | --- | --- | --- |\n${rows.join('\n')}\n`,
+    `# Kết quả hồi quy luồng danh mục\n\nNgày UTC: ${report.date}\n\nCommit: ${report.commit}\n\nMôi trường: ${report.environment.os}, Node ${report.environment.node}\n\nKết quả: **${report.status}**, ${report.steps.filter((row) => row.status === 'PASS').length}/12 bước đạt.\n\n| ID | Đầu vào | Mong đợi | Thực tế | Pass/Fail |\n| --- | --- | --- | --- | --- |\n${rows.join('\n')}\n`,
   );
   console.log(`Acceptance ${report.status}: ${reportPath}.json`);
   rmSync(folder, { recursive: true, force: true });
