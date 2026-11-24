@@ -75,5 +75,19 @@ export function findCirculationIssues(db, openLoanLimit) {
     )
     .all();
   const copyIssues = [...currentIssues, ...copyCount, ...copyMismatch];
-  return copyIssues;
+  const hasSlips = db
+    .prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='loan_slips'")
+    .get();
+  if (!hasSlips) return copyIssues;
+  const slipIssues = db
+    .prepare(
+      `SELECT 'loan_slip_mismatch' AS kind, l.id FROM loans l
+    LEFT JOIN loan_slips s ON s.id=l.loan_slip_id
+    WHERE s.id IS NULL OR s.reader_id!=l.reader_id OR s.borrowed_on!=l.borrowed_on
+    UNION ALL
+    SELECT 'loan_slip_empty', s.id FROM loan_slips s
+    WHERE NOT EXISTS (SELECT 1 FROM loans l WHERE l.loan_slip_id=s.id)`,
+    )
+    .all();
+  return [...copyIssues, ...slipIssues];
 }
