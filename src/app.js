@@ -3,13 +3,14 @@ import path from 'node:path';
 import { projectRoot } from './config/paths.js';
 import { bookRoutes } from './routes/books.js';
 import { readerRoutes } from './routes/readers.js';
+import { loanRoutes, readerHistory } from './routes/loans.js';
 import { readerPortalRoutes } from './routes/readerPortal.js';
 import { createAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp(
   db,
-  { auth = true, sessionSecret, secureCookies = false, trustLoopbackProxy = false } = {},
+  { auth = true, sessionSecret, secureCookies = false, trustLoopbackProxy = false, clock } = {},
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -42,12 +43,14 @@ export function createApp(
   if (auth) {
     const security = createAuth(db, { sessionSecret, secureCookies });
     app.use(security.session, security.csrf, security.routes);
-    app.use(readerPortalRoutes(db, security.requireRoles('READER')));
+    app.use(readerPortalRoutes(db, security.requireRoles('READER'), { clock }));
     app.use(security.requireRoles('ADMIN', 'LIBRARIAN'));
   }
   app.get('/', (req, res) => res.redirect('/books'));
   app.use('/books', bookRoutes(db));
+  app.get('/readers/:id/loans', readerHistory(db, { clock }));
   app.use('/readers', readerRoutes(db));
+  app.use('/loans', loanRoutes(db, { clock }));
   app.use((req, res) =>
     res.status(404).render('errors/error', {
       pageTitle: 'Không tìm thấy',

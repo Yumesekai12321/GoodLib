@@ -33,6 +33,7 @@
               <td><%= reader.email || '—' %></td>
               <td><%= reader.phone || '—' %></td>
               <td class="actions">
+                <a href="/readers/<%= reader.id %>/loans" aria-label="Lịch sử mượn <%= reader.code %>">Lịch sử mượn</a>
                 <a href="/readers/<%= reader.id %>/edit" aria-label="Sửa <%= reader.code %>">Sửa</a>
                 <a class="danger-link" href="/readers/<%= reader.id %>/archive" aria-label="Xóa mềm <%= reader.code %>">Xóa mềm</a>
               </td>
