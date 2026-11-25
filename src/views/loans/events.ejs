@@ -1,0 +1,42 @@
+<%- include('../partials/header') %>
+<a class="back-link" href="/loans">← Lượt mượn sách</a>
+<section class="page-heading compact">
+  <div>
+    <h1><%= pageTitle %></h1>
+    <p class="subtitle"><%= loan.book_code %> · <%= loan.title %> · <%= loan.reader_code %> · <%= loan.full_name %></p>
+    <p class="subtitle">Mã vạch bản sách: <%= loan.copy_code ?? '—' %></p>
+  </div>
+</section>
+<% const eventLabels = { BORROW: 'Cho mượn', RENEW: 'Gia hạn', RETURN: 'Trả sách' }; %>
+<section class="catalog" aria-label="<%= pageTitle %>">
+  <% if (!events.length) { %>
+    <div class="empty-state"><h2>Chưa có sự kiện</h2></div>
+  <% } else { %>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng nhật ký, có thể cuộn ngang">
+      <table>
+        <caption class="sr-only"><%= pageTitle %></caption>
+        <thead>
+          <tr>
+            <th scope="col">Thao tác</th>
+            <th scope="col">Người thực hiện</th>
+            <th scope="col">Thời điểm (UTC)</th>
+            <th scope="col">Hạn trả trước</th>
+            <th scope="col">Hạn trả sau</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% for (const event of events) { %>
+            <tr>
+              <td><%= eventLabels[event.event_type] %></td>
+              <td><%= event.actor_username ?? 'Hệ thống' %></td>
+              <td><time datetime="<%= event.occurred_at %>"><%= event.occurred_at %></time></td>
+              <td><%= event.previous_due_on ?? '—' %></td>
+              <td><%= event.new_due_on ?? '—' %></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

@@ -1,0 +1,52 @@
+<%- include('../partials/header') %>
+<section class="page-heading compact">
+  <div><h1><%= pageTitle %></h1></div>
+</section>
+<section class="catalog" aria-label="<%= pageTitle %>">
+  <form class="search-form" action="/my-loans" method="get">
+    <div class="search-control">
+      <label for="loan-status">Trạng thái</label>
+      <select id="loan-status" name="status">
+        <option value="all"<% if (status === 'all') { %> selected<% } %>>Tất cả</option>
+        <option value="open"<% if (status === 'open') { %> selected<% } %>>Chưa trả</option>
+        <option value="returned"<% if (status === 'returned') { %> selected<% } %>>Đã trả</option>
+      </select>
+    </div>
+    <button class="button button-secondary" type="submit">Lọc</button>
+  </form>
+  <% if (!loans.length) { %>
+    <div class="empty-state"><h2>Không có lượt mượn phù hợp</h2></div>
+  <% } else { %>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng lượt mượn, có thể cuộn ngang">
+      <table>
+        <caption class="sr-only"><%= pageTitle %></caption>
+        <thead><tr>
+          <th scope="col">Sách</th><th scope="col">Mã bản sao</th><th scope="col">Ngày mượn</th>
+          <th scope="col">Hạn trả</th><th scope="col">Ngày trả</th><th scope="col">Trạng thái</th>
+        </tr></thead>
+        <tbody>
+          <% for (const loan of loans) { %>
+            <% const late = !loan.returned_on && loan.due_on < today; %>
+            <tr>
+              <td class="book-info"><strong><%= loan.title %></strong><span class="book-code"><%= loan.book_code %></span></td>
+              <td class="book-info"><%= loan.copy_code || '—' %><span class="book-code">Phiếu #<%= loan.loan_slip_id %></span></td>
+              <td><time datetime="<%= loan.borrowed_on %>"><%= loan.borrowed_on %></time></td>
+              <td><time datetime="<%= loan.due_on %>"><%= loan.due_on %></time></td>
+              <td><% if (loan.returned_on) { %><time datetime="<%= loan.returned_on %>"><%= loan.returned_on %></time><% } else { %>—<% } %></td>
+              <td><span class="badge <%= loan.returned_on ? 'badge-neutral' : late ? 'badge-danger' : 'badge-green' %>"><%= loan.returned_on ? 'Đã trả' : late ? 'Quá hạn' : 'Đang mượn' %></span></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <div class="catalog-bottom">
+      <span><%= pagination.total %> lượt mượn</span>
+      <nav class="pagination" aria-label="Phân trang">
+        <% if (pagination.page > 1) { %><a href="/my-loans?status=<%= status %>&amp;page=<%= pagination.page - 1 %>">Trước</a><% } %>
+        <span>Trang <%= pagination.page %> / <%= pagination.pages %></span>
+        <% if (pagination.page < pagination.pages) { %><a href="/my-loans?status=<%= status %>&amp;page=<%= pagination.page + 1 %>">Sau</a><% } %>
+      </nav>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>
