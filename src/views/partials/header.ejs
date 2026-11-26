@@ -19,11 +19,13 @@
         <% if (reader) { %>
           <nav class="main-nav" aria-label="Điều hướng chính">
             <a href="/catalog" <% if (path === '/catalog') { %>aria-current="page"<% } %>>Danh mục sách</a>
+            <a href="/my-loans" <% if (path === '/my-loans') { %>aria-current="page"<% } %>>Lịch sử mượn của tôi</a>
           </nav>
         <% } else if (path !== '/login' || user) { %>
           <nav class="main-nav" aria-label="Điều hướng chính">
             <a href="/books" <% if (path.startsWith('/books')) { %>aria-current="page"<% } %>>Danh mục sách</a>
             <a href="/readers" <% if (path.startsWith('/readers')) { %>aria-current="page"<% } %>>Độc giả</a>
+            <a href="/loans" <% if (path.startsWith('/loans') && path !== '/loans/overdue') { %>aria-current="page"<% } %>>Mượn trả</a>
           </nav>
         <% } %>
         <% if (user) { %>
