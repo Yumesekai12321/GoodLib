@@ -1,0 +1,38 @@
+<%- include('../partials/header') %>
+<a class="back-link" href="/loans">← Lượt mượn sách</a>
+<section class="page-heading compact">
+  <div>
+    <h1><%= pageTitle %></h1>
+    <p class="subtitle"><a href="/readers/<%= slip.reader_id %>/loans"><%= slip.reader_code %> · <%= slip.full_name %></a></p>
+    <p class="subtitle">Ngày mượn <time datetime="<%= slip.borrowed_on %>"><%= slip.borrowed_on %></time><% if (slip.actor_username) { %> · Nhân viên <%= slip.actor_username %><% } %></p>
+  </div>
+</section>
+<%- include('../partials/flash') %>
+<section class="catalog" aria-label="Các bản trong phiếu mượn">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Các bản trong phiếu, có thể cuộn ngang">
+    <table>
+      <caption class="sr-only">Các bản trong phiếu mượn</caption>
+      <thead><tr><th scope="col">Sách</th><th scope="col">Mã vạch</th><th scope="col">Hạn trả</th><th scope="col">Ngày trả</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+      <tbody>
+        <% for (const loan of loans) { %>
+          <% const late = !loan.returned_on && loan.due_on < today; %>
+          <tr>
+            <td class="book-info"><strong><%= loan.title %></strong><span class="book-code"><%= loan.book_code %></span></td>
+            <td><%= loan.copy_code ?? '—' %></td>
+            <td><time datetime="<%= loan.due_on %>"><%= loan.due_on %></time></td>
+            <td><% if (loan.returned_on) { %><time datetime="<%= loan.returned_on %>"><%= loan.returned_on %></time><% } else { %>—<% } %></td>
+            <td><span class="badge <%= loan.returned_on ? 'badge-neutral' : late ? 'badge-danger' : 'badge-green' %>"><%= loan.returned_on ? 'Đã trả' : late ? 'Quá hạn' : 'Đang mượn' %></span></td>
+            <td class="actions">
+              <% if (!loan.returned_on) { %>
+                <a href="/loans/<%= loan.id %>/return" aria-label="Trả sách <%= loan.copy_code %>">Trả sách</a>
+                <% if (!late && loan.renew_count === 0) { %><a href="/loans/<%= loan.id %>/renew">Gia hạn</a><% } %>
+              <% } %>
+              <a href="/loans/<%= loan.id %>/events">Nhật ký</a>
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<%- include('../partials/footer') %>
