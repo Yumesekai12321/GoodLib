@@ -1,0 +1,20 @@
+<%- include('../partials/header') %>
+<a class="back-link" href="/loans">← Lượt mượn sách</a>
+<section class="confirmation-card">
+  <h1><%= pageTitle %></h1>
+  <p><strong><%= loan.book_code %> · <%= loan.title %></strong></p>
+  <p>Mã vạch bản sách: <%= loan.copy_code ?? '—' %></p>
+  <p>Độc giả: <%= loan.reader_code %> · <%= loan.full_name %></p>
+  <p>Hạn trả hiện tại: <time datetime="<%= loan.due_on %>"><%= loan.due_on %></time></p>
+  <p><strong>Hạn trả mới: <time datetime="<%= newDue %>"><%= newDue %></time></strong></p>
+  <% if (error) { %><div class="alert alert-error" role="alert" tabindex="-1" data-error-summary><%= error %></div><% } %>
+  <form method="post" action="/loans/<%= loan.id %>/renew" data-save-form>
+    <%- include('../partials/csrf') %>
+    <input type="hidden" name="confirm" value="yes" />
+    <div class="form-actions">
+      <a class="button button-secondary" href="/loans">Hủy</a>
+      <button class="button button-primary" type="submit">Xác nhận gia hạn</button>
+    </div>
+  </form>
+</section>
+<%- include('../partials/footer') %>

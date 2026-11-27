@@ -14,6 +14,8 @@ export function loanRoutes(db, { clock } = {}) {
   router.post('/', controller.borrow);
   router.get('/:id/return', controller.confirmReturn);
   router.post('/:id/return', controller.returnLoan);
+  router.get('/:id/renew', controller.confirmRenew);
+  router.post('/:id/renew', controller.renewLoan);
   router.get('/:id/events', controller.events);
   return router;
 }
