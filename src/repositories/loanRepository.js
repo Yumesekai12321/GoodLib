@@ -56,6 +56,9 @@ export function loanRepository(db) {
   const event = db.prepare(`INSERT INTO loan_events
     (loan_id,event_type,previous_due_on,new_due_on,actor_user_id,occurred_at)
     VALUES (@loanId,@type,@previousDue,@newDue,@actorUserId,@now)`);
+  const renew =
+    db.prepare(`UPDATE loans SET due_on=@newDue,renew_count=renew_count+1,updated_at=@now
+    WHERE id=@loanId AND returned_on IS NULL AND renew_count<@limit AND due_on>=@today`);
   const activity = db.prepare(`SELECT e.event_type,e.previous_due_on,e.new_due_on,e.occurred_at,
     u.username AS actor_username FROM loan_events e LEFT JOIN users u ON u.id=e.actor_user_id
     WHERE e.loan_id=? ORDER BY e.id`);
@@ -81,6 +84,7 @@ export function loanRepository(db) {
     slipLoans: (id) => slipLoans.all(id),
     insert: (values) => Number(insert.run(values).lastInsertRowid),
     markReturned: (values) => markReturned.run(values),
+    renew: (values) => renew.run(values),
     activity: (id) => activity.all(id),
     event: ({ previousDue = null, newDue = null, ...values }) =>
       event.run({ previousDue, newDue, ...values }),

@@ -67,6 +67,7 @@
               <td class="actions">
                 <% if (!loan.returned_on) { %>
                   <a href="/loans/<%= loan.id %>/return" aria-label="Trả sách <%= loan.book_code %> cho lượt của <%= loan.reader_code %>">Trả sách</a>
+                  <% if (!late && loan.renew_count === 0) { %><a href="/loans/<%= loan.id %>/renew">Gia hạn</a><% } %>
                 <% } %>
                 <a href="/loans/<%= loan.id %>/events">Nhật ký</a>
               </td>

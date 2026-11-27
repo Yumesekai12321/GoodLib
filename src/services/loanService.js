@@ -1,4 +1,4 @@
-import { LOAN_DAYS, MAX_OPEN_LOANS } from '../config/loanPolicy.js';
+import { LOAN_DAYS, MAX_OPEN_LOANS, MAX_RENEWALS, RENEWAL_DAYS } from '../config/loanPolicy.js';
 import { loanRepository } from '../repositories/loanRepository.js';
 import { addCalendarDays, libraryDate } from '../utils/date.js';
 import { DomainError } from '../utils/errors.js';
@@ -111,6 +111,27 @@ export function loanService(db, { clock = () => new Date() } = {}) {
     return { slip, loans: repository.slipLoans(id), today: libraryDate(clock()) };
   });
 
+  function previewRenewal(loanId, today) {
+    const loan = get(loanId);
+    if (loan.returned_on !== null) throw new DomainError('Lượt mượn đã được trả.', 409);
+    if (loan.due_on < today)
+      throw new DomainError('Lượt mượn đã quá hạn nên không thể gia hạn.', 409);
+    if (loan.renew_count >= MAX_RENEWALS)
+      throw new DomainError('Lượt mượn đã gia hạn một lần.', 409);
+    return { loan, newDue: addCalendarDays(loan.due_on, RENEWAL_DAYS) };
+  }
+
+  const renewLoan = db.transaction(({ loanId, actorUserId = null }) => {
+    const instant = clock();
+    const now = instant.toISOString();
+    const today = libraryDate(instant);
+    const { loan, newDue } = previewRenewal(loanId, today);
+    if (repository.renew({ loanId, newDue, now, today, limit: MAX_RENEWALS }).changes !== 1)
+      throw new DomainError('Không thể gia hạn lượt mượn này.', 409);
+    repository.event({ loanId, type: 'RENEW', previousDue: loan.due_on, newDue, actorUserId, now });
+    return { dueOn: newDue };
+  }).immediate;
+
   const events = db.transaction((id) => ({ loan: get(id), events: repository.activity(id) }));
 
   const returnLoan = db.transaction(({ loanId, actorUserId = null }) => {
@@ -156,6 +177,8 @@ export function loanService(db, { clock = () => new Date() } = {}) {
       if (!loan) throw new DomainError('Bản sách này không có lượt mượn đang mở.', 404, 'copyCode');
       return loan;
     },
+    renewal: (id) => previewRenewal(id, libraryDate(clock())),
+    renewLoan,
     events,
   };
 }

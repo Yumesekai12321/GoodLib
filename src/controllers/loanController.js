@@ -110,6 +110,15 @@ export function loanController(service) {
     });
   }
 
+  function renewalForm(res, { loan, newDue }, error = null, status = 200) {
+    return res.status(status).render('loans/renew', {
+      pageTitle: 'Xác nhận gia hạn',
+      loan,
+      newDue,
+      error,
+    });
+  }
+
   function loanId(req) {
     return parseId(req.params.id, 'Mã định danh lượt mượn không hợp lệ.');
   }
@@ -212,6 +221,17 @@ export function loanController(service) {
         if (!(error instanceof DomainError) || error.status === 404) throw error;
         return returnForm(res, service.get(id), error.message, error.status);
       }
+    },
+    confirmRenew(req, res) {
+      return renewalForm(res, service.renewal(loanId(req)));
+    },
+    renewLoan(req, res) {
+      const id = loanId(req);
+      if (!loanConfirmationSchema.safeParse(req.body).success)
+        return renewalForm(res, service.renewal(id), 'Vui lòng xác nhận trước khi gia hạn.', 422);
+
+      service.renewLoan({ loanId: id, actorUserId: res.locals.currentUser?.id ?? null });
+      return res.redirect(303, `/loans?notice=renewed&loan=${id}`);
     },
     events(req, res) {
       return res.render('loans/events', {
