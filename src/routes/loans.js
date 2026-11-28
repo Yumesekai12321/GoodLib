@@ -10,6 +10,7 @@ export function loanRoutes(db, { clock } = {}) {
   router.get('/batch', controller.newBatch);
   router.post('/batch', controller.borrowBatch);
   router.get('/slips/:id', controller.slip);
+  router.get('/overdue', controller.overdue);
   router.get('/return', controller.findReturn);
   router.post('/', controller.borrow);
   router.get('/:id/return', controller.confirmReturn);

@@ -11,6 +11,15 @@
 </section>
 <%- include('../partials/flash') %>
 <section class="catalog" aria-label="<%= pageTitle %>">
+  <% if (!reader) { %>
+    <nav class="catalog-toolbar" aria-label="Mượn trả sách">
+      <% if (overdue) { %>
+        <a href="/loans">Tất cả lượt mượn</a>
+      <% } else { %>
+        <a href="/loans/overdue">Xem sách quá hạn</a>
+      <% } %>
+    </nav>
+  <% } %>
   <% if (!overdue) { %>
     <% if (!reader) { %>
       <form class="search-form" action="/loans/return" method="get">

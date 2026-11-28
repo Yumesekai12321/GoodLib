@@ -26,6 +26,7 @@
             <a href="/books" <% if (path.startsWith('/books')) { %>aria-current="page"<% } %>>Danh mục sách</a>
             <a href="/readers" <% if (path.startsWith('/readers')) { %>aria-current="page"<% } %>>Độc giả</a>
             <a href="/loans" <% if (path.startsWith('/loans') && path !== '/loans/overdue') { %>aria-current="page"<% } %>>Mượn trả</a>
+            <a href="/loans/overdue" <% if (path === '/loans/overdue') { %>aria-current="page"<% } %>>Quá hạn</a>
           </nav>
         <% } %>
         <% if (user) { %>
