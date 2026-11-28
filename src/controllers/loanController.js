@@ -127,6 +127,9 @@ export function loanController(service) {
     index(req, res) {
       return list(req, res);
     },
+    overdue(req, res) {
+      return list(req, res, { overdue: true });
+    },
     readerHistory(req, res) {
       const id = parseId(req.params.id, 'Mã định danh độc giả không hợp lệ.');
       return list(req, res, { reader: service.reader(id) });

@@ -89,24 +89,28 @@ export function loanRepository(db) {
     event: ({ previousDue = null, newDue = null, ...values }) =>
       event.run({ previousDue, newDue, ...values }),
     choices: () => ({ readers: selectableReaders.all(), books: selectableBooks.all() }),
-    list({ status, readerId, today, page, pageSize }) {
+    list({ status, readerId, overdue, today, page, pageSize }) {
       const conditions = [];
       const params = {};
       if (readerId !== null) {
         conditions.push('l.reader_id=@readerId');
         params.readerId = readerId;
       }
-      if (status === 'open') conditions.push('l.returned_on IS NULL');
+      if (overdue) {
+        conditions.push('l.returned_on IS NULL', 'l.due_on<@today');
+        params.today = today;
+      } else if (status === 'open') conditions.push('l.returned_on IS NULL');
       else if (status === 'returned') conditions.push('l.returned_on IS NOT NULL');
       const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
       const total = db.prepare(`SELECT count(*) FROM loans l ${where}`).pluck().get(params);
       const pages = Math.max(1, Math.ceil(total / pageSize));
       const current = Math.min(page, pages);
-      const order = 'l.id DESC';
+      const order = overdue ? 'l.due_on, l.id DESC' : 'l.id DESC';
       const loans = db
         .prepare(
           `SELECT ${loanColumns},
-          0 AS days_late
+          CASE WHEN l.returned_on IS NULL AND l.due_on<@currentDate
+            THEN CAST(julianday(@currentDate)-julianday(l.due_on) AS INTEGER) ELSE 0 END AS days_late
           ${joinedLoans} ${where} ORDER BY ${order}
           LIMIT @limit OFFSET @offset`,
         )
