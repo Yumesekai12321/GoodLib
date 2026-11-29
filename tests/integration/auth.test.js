@@ -233,3 +233,117 @@ test('provisioning takes a password from stdin and stores a bcrypt hash', (t) =>
   assert.equal(user.role, 'ADMIN');
   assert.match(user.password_hash, /^\$2b\$12\$/);
 });
+
+test('provisioning creates a missing reader card and account atomically', async (t) => {
+  const { db } = fixture(t);
+  const result = await provisionUser(db, {
+    username: 'reader.new',
+    password: 'a sufficiently long password',
+    role: 'READER',
+    readerCode: 'DOC01',
+    readerName: 'Bạn đọc mới',
+  });
+
+  const reader = db
+    .prepare('SELECT code, full_name FROM readers WHERE id=?')
+    .get(db.prepare('SELECT reader_id FROM users WHERE id=?').pluck().get(result.id));
+  assert.deepEqual(reader, { code: 'DOC01', full_name: 'Bạn đọc mới' });
+  assert.equal(db.prepare('SELECT count(*) FROM users').pluck().get(), 1);
+  assert.equal(db.prepare('SELECT count(*) FROM readers').pluck().get(), 1);
+});
+
+test('a failed account insert rolls back its newly created reader card', async (t) => {
+  const { db } = fixture(t);
+  await provisionUser(db, {
+    username: 'reader.same',
+    password: 'a sufficiently long password',
+    role: 'LIBRARIAN',
+  });
+
+  await assert.rejects(
+    provisionUser(db, {
+      username: 'reader.same',
+      password: 'another sufficiently long password',
+      role: 'READER',
+      readerCode: 'DOC02',
+      readerName: 'Bạn đọc rollback',
+    }),
+    { message: 'Tên đăng nhập đã tồn tại.' },
+  );
+  assert.equal(db.prepare('SELECT count(*) FROM readers').pluck().get(), 0);
+  assert.equal(db.prepare('SELECT count(*) FROM users').pluck().get(), 1);
+});
+
+test('provisioning does not recreate an archived reader code', async (t) => {
+  const { db } = fixture(t);
+  db.prepare(
+    `INSERT INTO readers
+    (code, full_name, name_search, is_active, created_at, updated_at)
+    VALUES ('DOC05', 'Độc giả cũ', 'độc giả cũ', 0, 'now', 'now')`,
+  ).run();
+
+  await assert.rejects(
+    provisionUser(db, {
+      username: 'reader.archived',
+      password: 'a sufficiently long password',
+      role: 'READER',
+      readerCode: 'DOC05',
+      readerName: 'Tên mới',
+    }),
+    { message: 'Không tìm thấy độc giả đang hoạt động với mã đã nhập.' },
+  );
+  assert.equal(db.prepare('SELECT count(*) FROM readers').pluck().get(), 1);
+  assert.equal(db.prepare('SELECT count(*) FROM users').pluck().get(), 0);
+});
+
+test('the reader-account CLI asks for a name and creates a missing card', (t) => {
+  const { db, filename } = fixture(t);
+  const result = spawnSync(
+    process.execPath,
+    ['scripts/create-user.js', 'reader.cli', 'READER', 'DOC03'],
+    {
+      cwd: projectRoot,
+      encoding: 'utf8',
+      env: { ...process.env, DB_PATH: filename },
+      input: 'a sufficiently long password\nCLI độc giả\n',
+    },
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /Họ và tên độc giả mới/);
+  assert.equal(
+    db.prepare('SELECT full_name FROM readers WHERE code=?').pluck().get('DOC03'),
+    'CLI độc giả',
+  );
+  assert.equal(
+    db.prepare('SELECT role FROM users WHERE username=?').pluck().get('reader.cli'),
+    'READER',
+  );
+});
+
+test('the reader-account CLI links an existing card without asking for a name', async (t) => {
+  const { db, filename } = fixture(t);
+  db.prepare(
+    `INSERT INTO readers
+    (code, full_name, name_search, email, phone, created_at, updated_at)
+    VALUES ('DOC04', 'Độc giả có sẵn', 'độc giả có sẵn', NULL, NULL, 'now', 'now')`,
+  ).run();
+  const result = spawnSync(
+    process.execPath,
+    ['scripts/create-user.js', 'reader.existing', 'READER', 'DOC04'],
+    {
+      cwd: projectRoot,
+      encoding: 'utf8',
+      env: { ...process.env, DB_PATH: filename },
+      input: 'a sufficiently long password\n',
+    },
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stderr, /Họ và tên độc giả mới/);
+  assert.equal(db.prepare('SELECT count(*) FROM readers').pluck().get(), 1);
+  assert.equal(
+    db.prepare('SELECT role FROM users WHERE username=?').pluck().get('reader.existing'),
+    'READER',
+  );
+});
