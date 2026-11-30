@@ -1,0 +1,21 @@
+
+> goodlib@1.0.0 test:e2e
+> playwright test --headed
+
+
+Running 10 tests using 1 worker
+
+(node:2192) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\e2e\book-copies.spec.js:3:1 › US-03 and US-09: catalog search and manual copy management keep the same stock (4.2s)
+  ok  2 tests\e2e\books.spec.js:11:1 › E2E-01: add → Vietnamese search → edit → cancel/confirm archive (4.1s)
+  ok  3 tests\e2e\books.spec.js:43:1 › E2E-02: duplicate code shows inline errors with retained form values (2.3s)
+  ok  4 tests\e2e\books.spec.js:55:1 › E2E-03: mobile layout, empty state and keyboard search remain usable (2.6s)
+  ok  5 tests\e2e\circulation.spec.js:11:1 › borrow and return one copy with a due-date preview and preserved reader history (3.8s)
+  ok  6 tests\e2e\circulation.spec.js:64:1 › overdue screen shows historical open loans and fits a mobile viewport (2.2s)
+  ok  7 tests\e2e\circulation.spec.js:79:1 › scans a reader card and exact copy, renews once, and records staff actions (3.4s)
+  ok  8 tests\e2e\circulation.spec.js:137:1 › scans two copies into one slip and returns only the scanned copy (3.2s)
+  ok  9 tests\e2e\reader-portal.spec.js:3:1 › US-02/08: a reader can search the catalog and sees only their own loans (1.7s)
+  ok 10 tests\e2e\sprint-2-demo.spec.js:3:1 › S2-09: demo rejects a wrong password and preserves reader edits after duplicate rejection (3.5s)
+
+  10 passed (35.8s)

@@ -1,0 +1,17 @@
+
+> goodlib@1.0.0 test:acceptance
+> node scripts/acceptance.js
+
+PASS AC-01: Migration 2 lần thành công với 6 mục trong ledger và 0 sách.
+PASS AC-02: Seed thêm 6 rồi 0; tổng 6 sách.
+PASS AC-03: Server khởi động; HTTP 200; 6 sách và đủ điều khiển.
+PASS AC-04: MAY2 lưu đủ field; tổng=3, số còn=3.
+PASS AC-05: 1 ca mã trùng trả 409; 7 ca dữ liệu sai trả 422; DB giữ nguyên.
+PASS AC-06: Tìm mã/tên Việt đúng qua 5 query; không bỏ dấu hoặc mở rộng wildcard.
+PASS AC-07: Lưu tổng=5, số còn=5.
+PASS AC-08: GET xác nhận không đổi DB; quay lại vẫn thấy MAY2.
+PASS AC-09: Xác nhận bắt buộc; row inactive vẫn giữ; danh sách ẩn và sửa trả 404.
+PASS AC-10: Sau restart còn 7 row, 6 active; MAY2 inactive, tổng/số còn=5.
+PASS AC-11: Mã inactive trả 409; seed thêm 0; giữ nguyên mọi row.
+PASS AC-12: Audit đạt trên 7 row; không sửa dữ liệu.
+Acceptance PASS: C:\Users\Admin\Documents\Codex\2026-11-30\https-github-com-yumesekai12321-goodlib-https\work\GoodLib\artifacts\acceptance-catalog-regression-win32.json

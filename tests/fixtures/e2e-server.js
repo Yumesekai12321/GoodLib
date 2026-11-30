@@ -23,6 +23,11 @@ await provisionUser(db, {
   password: 'Goodlib-browser-test-2026!',
   role: 'LIBRARIAN',
 });
+await provisionUser(db, {
+  username: 'goodlib-s2-demo',
+  password: 'Goodlib-browser-test-2026!',
+  role: 'LIBRARIAN',
+});
 db.prepare(
   `UPDATE book_copies SET code='SCANVN003' WHERE id=(
   SELECT c.id FROM book_copies c JOIN books b ON b.id=c.book_id WHERE b.code='VN003'

@@ -1,0 +1,5 @@
+
+> goodlib@1.0.0 test:smoke
+> node scripts/smoke.js
+
+SMOKE PASS: fresh migration, HTTP CRUD, process restart, stock and archived row persisted.
