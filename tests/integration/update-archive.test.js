@@ -4,7 +4,7 @@ import request from 'supertest';
 import { fixture, validBook, addLoanFixture } from '../fixtures/database.js';
 import { auditStock } from '../../src/services/stockAudit.js';
 
-test('BK-03A: edit all metadata and total updates available stock in S1', async (t) => {
+test('BK-03A: edit all metadata and total updates available stock without open loans', async (t) => {
   const { app, db, create } = fixture(t);
   const id = create();
   await request(app)
@@ -35,8 +35,9 @@ test('BK-03A: edit all metadata and total updates available stock in S1', async 
 test('BK-03: total below open loans is rejected atomically; valid edit subtracts only unreturned copies', async (t) => {
   const { app, db, create } = fixture(t);
   const id = create();
-  addLoanFixture(db, id);
-  db.prepare('INSERT INTO loans (book_id, returned_on) VALUES (?, ?)').run(id, '2026-11-08');
+  const { service, readerId } = addLoanFixture(db, id);
+  const returned = service.borrow({ readerId, bookId: id });
+  service.returnLoan({ loanId: returned.id });
   const before = db.prepare('SELECT * FROM books WHERE id=?').get(id);
   await request(app)
     .post(`/books/${id}`)
@@ -75,12 +76,11 @@ test('BK-03B: invalid and duplicate edits cannot change stock or metadata', asyn
 test('BK-04: archiving with an open loan conflicts and preserves loan history', async (t) => {
   const { app, db, create } = fixture(t);
   const id = create();
-  addLoanFixture(db, id, 1);
+  const { service, openIds } = addLoanFixture(db, id, 1);
   await request(app).post(`/books/${id}/archive`).type('form').send({ confirm: 'yes' }).expect(409);
   assert.equal(db.prepare('SELECT is_active FROM books WHERE id=?').get(id).is_active, 1);
   assert.equal(db.prepare('SELECT count(*) AS n FROM loans').get().n, 1);
-  db.prepare("UPDATE loans SET returned_on='2026-11-08'").run();
-  db.prepare('UPDATE books SET available_quantity=total_quantity').run();
+  service.returnLoan({ loanId: openIds[0] });
   await request(app).post(`/books/${id}/archive`).type('form').send({ confirm: 'yes' }).expect(303);
   assert.equal(db.prepare('SELECT count(*) AS n FROM loans').get().n, 1);
 });

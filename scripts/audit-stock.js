@@ -1,11 +1,11 @@
 import { openDatabase } from '../src/db/connection.js';
-import { auditStock } from '../src/services/stockAudit.js';
+import { stockAuditReport } from '../src/services/stockAudit.js';
 
 const db = openDatabase(undefined, { readonly: true });
 try {
-  const errors = auditStock(db);
-  console.log(JSON.stringify({ ok: errors.length === 0, errors }, null, 2));
-  if (errors.length) process.exitCode = 1;
+  const report = stockAuditReport(db);
+  console.log(JSON.stringify(report, null, 2));
+  if (!report.ok) process.exitCode = 1;
 } finally {
   db.close();
 }

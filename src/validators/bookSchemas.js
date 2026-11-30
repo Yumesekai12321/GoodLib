@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { normalizeIsbn } from '../utils/normalize.js';
+import { maxBookCopies } from '../config/catalogPolicy.js';
 
 const text = (max) =>
   z
@@ -14,13 +16,20 @@ const integer = (min, max, message) =>
     .transform(Number)
     .pipe(z.number().int().min(min, message).max(max, message));
 
+export const bookCodeSchema = text(32)
+  .toUpperCase()
+  .regex(/^[A-Z0-9_-]{1,32}$/, 'Mã gồm 1–32 chữ A–Z, số, dấu _ hoặc -.');
+
+const isbnSchema = text(32)
+  .transform(normalizeIsbn)
+  .pipe(z.string().regex(/^(?:\d{9}[\dX]|\d{13})?$/, 'Nhập ISBN-10 hoặc ISBN-13 hợp lệ.'));
+
 export const bookSchema = z
   .object({
-    code: text(32)
-      .toUpperCase()
-      .regex(/^[A-Z0-9_-]{1,32}$/, 'Mã gồm 1–32 chữ A–Z, số, dấu _ hoặc -.'),
+    code: bookCodeSchema,
     title: text(200).min(1, 'Vui lòng nhập tên sách.'),
     author: text(200).default(''),
+    isbn: isbnSchema.optional(),
     category: text(100).default(''),
     published_year: z
       .union(
@@ -31,9 +40,11 @@ export const bookSchema = z
         { error: 'Năm phải là số nguyên từ 0 đến 9999 hoặc để trống.' },
       )
       .default(null),
-    total_quantity: integer(0, 2147483647, 'Tổng phải là số nguyên từ 0 đến 2147483647.'),
+    total_quantity: integer(0, maxBookCopies, `Tổng phải là số nguyên từ 0 đến ${maxBookCopies}.`),
   })
   .strict();
+
+export const bookCopySchema = z.object({ code: bookCodeSchema }).strict();
 
 export const idSchema = z
   .string()

@@ -1,28 +1,71 @@
 # GoodLib
 
-Ứng dụng quản lý sách Sprint 1 bằng **Node.js 24 / Express / EJS / SQLite**.
-Giao diện tiếng Việt, chạy cục bộ tại <http://127.0.0.1:3000/books>.
+Ứng dụng quản lý thư viện bằng **Node.js 24 / Express / EJS / SQLite**.
+Giao diện tiếng Việt, bắt đầu tại <http://127.0.0.1:3000/login>.
 
 ## Cài và chạy
 
-Cài Node.js **24.x** và Git. Không cần cài SQLite riêng. Mở terminal tại thư mục
-chứa `package.json`, kiểm tra `node --version`, rồi chạy:
+### 1. Kiểm tra môi trường và cài phụ thuộc
+
+Cần Node.js **24.x**, npm và Git. Mở terminal tại thư mục chứa `package.json`.
+`npm ci` cài đúng các phiên bản trong `package-lock.json`. SQLite đi cùng
+`better-sqlite3`. Để chạy kiểm thử trình duyệt, cài Chromium theo mục [Kiểm tra](#kiểm-tra).
+Python dùng cho công cụ [Spec Kit](docs/spec-kit.md). [Yêu cầu môi trường](requirement.txt)
 
 ```powershell
+node --version
+npm --version
 npm ci
-Copy-Item .env.example .env
-npm run db:migrate
-npm run db:seed
-npm start
 ```
 
-Trên macOS/Linux thay dòng sao chép bằng `cp .env.example .env`. Nếu đã có `.env`,
-giữ cấu hình đang dùng. `npm run dev` tự khởi động lại khi sửa mã nguồn.
-Nhấn `Ctrl+C` để dừng. Không xóa `data/goodlib.db` khi khởi động lại.
+### 2. Chuẩn bị cấu hình
 
-`npm start` tự chạy migration chưa áp dụng và kiểm tra số lượng trước khi mở cổng.
-Seed là thao tác riêng, thêm 6 sách mẫu tiếng Việt; chạy nhiều lần không ghi đè sách
-đã sửa hoặc đã xóa mềm. Dữ liệu nằm tại `data/goodlib.db`, không đưa lên Git.
+Tạo `.env` khi cài lần đầu. Trên PowerShell chạy lệnh sau. Trên macOS/Linux
+dùng `test -f .env || cp .env.example .env`, rồi chạy cùng lệnh Node để sinh khóa.
+
+```powershell
+if (!(Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Dán giá trị vừa sinh vào `SESSION_SECRET` nếu trường này đang trống. Giữ khóa
+đã đặt qua các lần khởi động để phiên còn hạn tiếp tục hoạt động. Khi cần DB
+demo riêng, đặt `DB_PATH=./data/goodlib-demo.db` trong cấu hình demo trước khi
+chạy migration. Giữ `.env` và dữ liệu SQLite ở máy cục bộ.
+
+### 3. Tạo dữ liệu và tài khoản nhân viên
+
+```powershell
+npm run db:migrate
+npm run db:seed
+npm run db:create-user -- thuthu LIBRARIAN
+npm run db:create-user -- quantri ADMIN
+```
+
+Migration đọc các file SQL theo thứ tự và ghi những phiên bản đã áp dụng.
+Seed thêm sáu đầu sách mẫu và sinh bản sách theo số lượng. Mỗi lệnh cấp tài
+khoản hỏi mật khẩu riêng trên terminal. Dùng ít nhất 12 ký tự và tối đa 72 byte UTF-8.
+
+### 4. Khởi động và đăng nhập
+
+Chạy `npm start` và mở địa chỉ in trong terminal, mặc định là
+<http://127.0.0.1:3000/login>. Thủ thư và Quản trị vào danh mục nghiệp vụ.
+Server kiểm tra migration và tồn kho trước khi mở cổng. Dùng `Ctrl+C` để dừng.
+`npm run dev` tự tải lại khi sửa mã nguồn.
+
+### 5. Cấp tài khoản Bạn đọc
+
+Đăng nhập bằng tài khoản nhân viên, vào **Độc giả → Thêm độc giả** và tạo mã
+thẻ, ví dụ `DOC01`. Mở terminal thứ hai ở cùng thư mục và dùng cùng cấu hình
+SQLite với máy chủ. Tạo tài khoản rồi đăng nhập từ cửa sổ trình duyệt riêng.
+
+```powershell
+npm run db:create-user -- bandoc READER DOC01
+```
+
+Bạn đọc vào `/catalog` để tra cứu và `/my-loans` để xem lịch sử riêng. Mỗi
+mã thẻ liên kết tối đa một tài khoản. Nếu đã cấp tài khoản từ trước, dùng lại
+tài khoản đó khi khởi động lại ứng dụng.
 
 Giữ file `.npmrc` khi chia sẻ repo. better-sqlite3 13 đã kèm binary Node-API;
 cấu hình này bỏ dependency install hooks, tránh npm 11 gọi build native không cần
@@ -32,33 +75,49 @@ cần đánh giá lại cấu hình này và kiểm tra cài mới.
 ## Tính năng và quy tắc
 
 - Danh sách sách từ SQLite, phân trang 10 đầu sách; thêm, sửa và xóa mềm có xác nhận.
-- Mã, tên, tác giả, thể loại, năm xuất bản, tổng số cuốn và số còn.
+- Mã đầu sách, tên, tác giả, ISBN, thể loại, năm xuất bản, tổng số bản và số còn.
 - Mã/tên bắt buộc. Mã được trim, chuyển chữ hoa, dùng 1–32 ký tự `A–Z`, `0–9`, `_`, `-`.
   Mã duy nhất kể cả bản ghi đã xóa mềm. Tác giả/thể loại/năm có thể để trống.
-- Năm nếu có là số nguyên 0–9999; tổng là số nguyên 0–2147483647.
-- **Số còn = tổng − số cuốn chưa trả**. Form không có trường nhập số còn; server
-  từ chối request có `available_quantity`. Sprint 1 chưa có mượn nên số còn bằng tổng.
-- Sửa tổng và xóa mềm dùng transaction. Đã có điểm nối để đếm `loans.returned_on IS NULL`
-  khi Sprint 2 thêm bảng mượn: không giảm tổng thấp hơn số chưa trả, không xóa khi còn mượn.
-- Tìm chứa từ khóa theo **mã hoặc tên**, không phân biệt hoa/thường tiếng Việt.
+- Năm nếu có là số nguyên 0–9999. Từ **Bản sách**, nhân viên có thể tạo,
+  đổi mã và lưu trữ từng bản. Có thể chỉnh tổng tới 100.000 bản mỗi đầu sách.
+- **Số còn = tổng số bản đang hoạt động − số bản chưa trả**. Server từ chối
+  trường `available_quantity` từ form. Chỉ lưu trữ bản đang rảnh.
+- Tìm chứa từ khóa theo **mã, tên, tác giả hoặc ISBN**. ISBN bỏ dấu gạch nối
+  và khoảng trắng. Tên và tác giả không phân biệt hoa/thường tiếng Việt.
   Chuẩn hóa NFC, giữ dấu; `%` và `_` được tìm như ký tự thường.
 - Xóa mềm đặt `is_active=0`, ẩn sách khỏi danh sách và chặn sửa; vẫn giữ bản ghi sau restart.
-  Sprint 1 không có màn hình khôi phục. Kiểm tra bản ghi ẩn bằng script/test SQLite.
-
-Các chức năng độc giả, mượn/trả, tài khoản, gia hạn và thống kê thuộc sprint sau.
-Sprint 1 mặc định chỉ lắng nghe `127.0.0.1`; chưa có đăng nhập/CSRF hoàn chỉnh để triển khai công khai.
+  Chặn xóa mềm sách và độc giả khi còn lượt chưa trả. Các lượt đã trả vẫn xem
+  được trong lịch sử, kể cả khi sách hoặc độc giả đã ẩn.
+- Độc giả tìm theo mã hoặc họ tên, giữ dấu tiếng Việt. Một phiếu có thể gồm
+  nhiều bản. Mỗi độc giả được giữ tối đa 5 bản chưa trả trên tất cả các phiếu.
+  Hạn bằng ngày mượn cộng 14 ngày lịch. Người đang có lượt quá hạn phải trả
+  sách trước khi mượn thêm.
+- Phiếu, từng lượt mượn, số còn và nhật ký được ghi trong cùng giao dịch.
+  Cả phiếu bị từ chối nếu một bản không hợp lệ. Trả giải phóng đúng bản một
+  lần. Gia hạn một lần, thêm 14 ngày từ hạn hiện tại, cho lượt
+  chưa trả và còn trong hạn. Đến hạn hôm nay vẫn được gia hạn.
+- ADMIN và LIBRARIAN được thao tác danh mục, độc giả và mượn/trả. READER có
+  danh mục tra cứu và lịch sử riêng. Phiên lưu trong SQLite. Yêu cầu thay
+  đổi dữ liệu cần token CSRF. Tiền phạt, đặt trước và cấu hình luật thuộc Sprint 4.
 
 ## Cấu hình
 
-| Biến      | Mặc định            | Ý nghĩa                                                       |
-| --------- | ------------------- | ------------------------------------------------------------- |
-| `HOST`    | `127.0.0.1`         | Địa chỉ lắng nghe cục bộ                                      |
-| `PORT`    | `3000`              | Cổng 1–65535                                                  |
-| `DB_PATH` | `./data/goodlib.db` | File SQLite cục bộ; đường dẫn tương đối tính từ thư mục dự án |
+| Biến                    | Mặc định            | Ý nghĩa                                                          |
+| ----------------------- | ------------------- | ---------------------------------------------------------------- |
+| `HOST`                  | `127.0.0.1`         | Địa chỉ lắng nghe cục bộ                                         |
+| `PORT`                  | `3000`              | Cổng 1–65535                                                     |
+| `DB_PATH`               | `./data/goodlib.db` | File SQLite cục bộ; đường dẫn tương đối tính từ thư mục dự án    |
+| `SESSION_SECRET`        | Bắt buộc            | Khóa ngẫu nhiên dùng ký cookie phiên                             |
+| `SESSION_SECURE_COOKIE` | `false`             | Đặt `true` khi phục vụ qua HTTPS; tự bật ở `NODE_ENV=production` |
+| `TRUST_LOOPBACK_PROXY`  | `false`             | Chỉ bật khi reverse proxy đáng tin cậy kết nối từ loopback       |
 
 File `.env` được các lệnh `start`, `dev`, `db:*` nạp bằng Node. Không đặt DB đang
 ghi trên thư mục mạng. Khi sao lưu đơn giản cho demo: dừng app trước rồi sao chép
 file DB; không chỉ sao chép file `.db` trong lúc WAL đang có ghi.
+
+Nếu dùng reverse proxy đáng tin cậy trên loopback, giữ nguyên `Host` công khai
+và chuyển tiếp `X-Forwarded-Proto: https` ở frontend HTTPS để trình duyệt gửi
+cookie bảo mật và kiểm tra nguồn biểu mẫu khớp với địa chỉ công khai.
 
 ## Kiểm tra
 
@@ -74,22 +133,24 @@ npm run db:audit
 npm run test:search-performance
 ```
 
-`db:audit` cần migration đã chạy, chỉ đọc và trả exit code 1 nếu số còn sai;
-không sửa dữ liệu. Các test khác tự dùng DB tạm, không dùng `data/goodlib.db`.
-Smoke tạo tiến trình app thật, thêm/sửa/xóa mềm, dừng và mở lại để kiểm tra dữ liệu.
-`test:acceptance` chạy trọn 12 bước nghiệm thu trên DB tạm: cấu hình từ `.env.example`,
+`db:audit` đọc tồn kho, liên kết và nhật ký, trả exit code 1 khi có bất nhất
+dữ liệu. Lượt mở vượt mốc 5 còn lại từ dữ liệu cũ xuất hiện trong `warnings`.
+Các test khác tự dùng DB tạm, tách khỏi `data/goodlib.db`.
+Smoke chạy tiến trình thật, đăng nhập, thêm/sửa/xóa mềm và xác minh phiên cùng
+dữ liệu qua lần mở lại. `test:acceptance` chạy 12 bước hồi quy danh mục trên DB tạm: cấu hình từ `.env.example`,
 migration/seed lặp, CRUD, dữ liệu sai, tìm tiếng Việt, xác nhận xóa, restart và audit.
 Kết quả đầu vào/mong đợi/thực tế/Pass–Fail được ghi ở `artifacts/acceptance-*.json`
 và `.md`; CI cũng chạy lệnh này trên các máy Windows/Ubuntu độc lập và lưu artifact.
 Playwright dùng cổng **3107**, phải đang trống. Trên Linux mới cài dùng
 `npx playwright install --with-deps chromium` nếu thiếu thư viện trình duyệt.
 
-CI kiểm tra Windows và Ubuntu với Node 24. Kết quả thực tế và liên kết run được
-ghi trong [báo cáo Sprint 1](docs/sprint-1-report.md).
+CI có ma trận Windows và Ubuntu với Node 24. Xem kết quả hiện tại trong
+[báo cáo Sprint 2](docs/sprint-2-report.md), [báo cáo Sprint 3](docs/sprint-3-report.md)
+và kết quả bản gốc trong [báo cáo Sprint 1](docs/sprint-1-report.md).
 
 `npm test` báo lỗi nếu thư mục test integration bị thiếu hoặc không có file test.
-`test:search-performance` tạo DB tạm có 10.000 đầu sách, đo 140 phản hồi HTTP sau
-14 lượt làm nóng, báo p95 theo từng query và thất bại nếu p95 từ 2 giây trở lên.
+`test:search-performance` tạo DB tạm có 10.000 đầu sách, đo 180 phản hồi HTTP sau
+18 lượt làm nóng, báo p95 theo từng truy vấn và thất bại nếu p95 từ 2 giây trở lên.
 Phép đo gồm truy vấn/SSR và tải hết HTML trên loopback, một request tại một thời
 điểm; không đo thời gian render trình duyệt hoặc mạng ngoài.
 
@@ -98,7 +159,12 @@ Kết quả từng đầu việc, nghiệm thu và kịch bản demo nằm trong
 
 ## Demo và bàn giao
 
-1. Chạy migration/seed, mở danh mục.
+### Sprint 1
+
+Đây là luồng danh mục Sprint 1 khi demo trên repo hiện tại. Bản gốc trước khi
+bổ sung đăng nhập được ghi trong [báo cáo Sprint 1](docs/sprint-1-report.md).
+
+1. Chạy migration và seed, đăng nhập Thủ thư rồi mở danh mục.
 2. Thêm `DEMO01`, tên `ĐƯỜNG ĐẾN THƯ VIỆN`, tổng `3`; kiểm tra số còn `3`.
    Khi demo lại trên cùng DB, dùng mã chưa từng có như `DEMO02`; mã đã xóa mềm vẫn được giữ duy nhất.
 3. Tìm `đường đến`; xác nhận tìm được sách có chữ hoa tiếng Việt.
@@ -107,15 +173,90 @@ Kết quả từng đầu việc, nghiệm thu và kịch bản demo nằm trong
 6. Dừng và chạy `npm start` lại. Sách đã xóa vẫn ẩn, các sách khác vẫn còn.
 7. Chạy `npm run test:smoke` để có bằng chứng tự động về bản ghi ẩn và số lượng sau restart.
 
-Chạy `npm run handoff` để xuất các gói file bàn giao vào `artifacts/handoffs/`.
-Cấu hình xuất gói nằm tại `scripts/handoff-map.json`. Đã hoàn tất kiểm tra độc lập
-trên các môi trường Windows và Ubuntu cũng như review kỹ thuật; xem chi tiết tại [báo cáo Sprint 1](docs/sprint-1-report.md).
+### Sprint 2
+
+Dùng một SQLite riêng cho demo. Đặt `DB_PATH` riêng trong terminal dùng để
+chạy ứng dụng và các lệnh cấp tài khoản. Chạy migration, seed và cấp tài
+khoản Thủ thư, Quản trị theo mục [Cài và chạy](#cài-và-chạy).
+
+1. Đăng nhập sai một lần để xem thông báo, rồi đăng nhập bằng tài khoản
+   Thủ thư. Quản trị cũng vào danh mục quản lý sách.
+2. Thêm một đầu sách có tên, tác giả, ISBN và tổng hai bản. Sửa tên sách.
+   Mở **Quản lý cuốn**, đổi mã một bản và ghi lại hai mã để dùng ở Sprint 3.
+   Danh mục vẫn hiển thị tổng hai bản, còn hai bản.
+3. Trong **Độc giả**, tạo thẻ, sửa thông tin liên hệ và tìm lại theo mã.
+   Thử tạo một thẻ có cùng mã để xem thông báo từ chối.
+4. Cấp tài khoản `READER` cho thẻ vừa tạo. Mở cửa sổ riêng để đăng nhập Bạn
+   đọc. Tìm đầu sách vừa tạo theo tên, tác giả và ISBN, kiểm tra cột số còn.
+   Mở `/books` bằng tài khoản này để xác nhận máy chủ trả 403.
+
+### Sprint 3
+
+1. Dùng tài khoản Thủ thư. Từ **Mượn trả → Mượn sách → Mượn nhiều bản**, quét
+   hoặc nhập mã thẻ và hai mã bản vừa chuẩn bị, mỗi mã bản một dòng. Lập
+   phiếu và xác nhận cả hai chi tiết có hạn trả sau 14 ngày lịch.
+2. Gia hạn một chi tiết. Kiểm tra hạn mới và nhật ký của bản đó, rồi kiểm
+   tra trạng thái của bản còn lại. Lượt đã gia hạn hết quyền gia hạn lần nữa.
+3. Tại **Mượn trả**, quét một mã vào ô **Mã vạch để trả sách** và xác nhận.
+   Mở lại phiếu để thấy đúng một chi tiết **Đã trả**. Kiểm tra tồn vừa tăng một.
+4. Mở **Lịch sử mượn của tôi** bằng tài khoản Bạn đọc tương ứng để đối chiếu
+   mã bản, hạn và ngày trả của hai chi tiết.
+5. Chạy `npx playwright test -g "overdue screen"` để xem ca quá hạn với ngày
+   cố định. Các ca BR-01, BR-02 và BR-04 nằm trong bảng nghiệm thu của
+   [báo cáo Sprint 3](docs/sprint-3-report.md#nghiệm-thu-theo-wbs).
+
+### Nâng cấp và bàn giao
+
+Khi nâng cấp, migration sinh mã cho các bản chưa có barcode và giữ hạn cũ.
+Migration 006 gán mỗi lượt mượn cũ vào một phiếu riêng và giữ người lập khi
+nhật ký có thông tin đó.
+Các lượt đã trả trước đây được liên kết tới bản tham chiếu; chúng không có
+barcode gốc để tái dựng. Nếu dữ liệu cũ vượt giới hạn số bản hoặc tồn kho
+không khớp, migration dừng và giữ nguyên dữ liệu. Đối chiếu số liệu và thử
+phương án xử lý trên bản sao SQLite trước khi nâng cấp dữ liệu đang dùng.
+
+Lệnh `npm run handoff` lấy file từ workspace đang mở và xuất gói theo danh sách
+phân công Sprint 1 trong `scripts/handoff-map.json` vào `artifacts/handoffs/`.
+Mỗi báo cáo Sprint tóm tắt mục tiêu, nghiệm thu
+và việc còn mở của nhóm. [Sprint 1](docs/sprint-1-report.md) · [Sprint 2](docs/sprint-2-report.md) · [Sprint 3](docs/sprint-3-report.md)
+
+### Báo cáo cá nhân theo Sprint
+
+Báo cáo cá nhân tổng hợp việc, kết quả và minh chứng từ repo để từng thành
+viên đối chiếu. Mỗi Sprint có tám file cá nhân.
+
+| Thành viên       | Sprint 1                                            | Sprint 2                                            | Sprint 3                                            |
+| ---------------- | --------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------- |
+| Đinh Huy Hoàng   | [Sprint 1](docs/contributions/sprint-1/01-hoang.md) | [Sprint 2](docs/contributions/sprint-2/01-hoang.md) | [Sprint 3](docs/contributions/sprint-3/01-hoang.md) |
+| Nguyễn Văn Sơn   | [Sprint 1](docs/contributions/sprint-1/02-son.md)   | [Sprint 2](docs/contributions/sprint-2/02-son.md)   | [Sprint 3](docs/contributions/sprint-3/02-son.md)   |
+| Hà Quốc Khánh    | [Sprint 1](docs/contributions/sprint-1/03-khanh.md) | [Sprint 2](docs/contributions/sprint-2/03-khanh.md) | [Sprint 3](docs/contributions/sprint-3/03-khanh.md) |
+| Nguyễn Ngọc Tiến | [Sprint 1](docs/contributions/sprint-1/04-tien.md)  | [Sprint 2](docs/contributions/sprint-2/04-tien.md)  | [Sprint 3](docs/contributions/sprint-3/04-tien.md)  |
+| Bùi Quang Minh   | [Sprint 1](docs/contributions/sprint-1/05-minh.md)  | [Sprint 2](docs/contributions/sprint-2/05-minh.md)  | [Sprint 3](docs/contributions/sprint-3/05-minh.md)  |
+| Đàm Quang Huy    | [Sprint 1](docs/contributions/sprint-1/06-huy.md)   | [Sprint 2](docs/contributions/sprint-2/06-huy.md)   | [Sprint 3](docs/contributions/sprint-3/06-huy.md)   |
+| Nguyễn Nam Dương | [Sprint 1](docs/contributions/sprint-1/07-duong.md) | [Sprint 2](docs/contributions/sprint-2/07-duong.md) | [Sprint 3](docs/contributions/sprint-3/07-duong.md) |
+| Nguyễn Trọng Đạt | [Sprint 1](docs/contributions/sprint-1/08-dat.md)   | [Sprint 2](docs/contributions/sprint-2/08-dat.md)   | [Sprint 3](docs/contributions/sprint-3/08-dat.md)   |
 
 ## Cấu trúc và hợp đồng
 
-`routes → controllers → services → repositories → SQLite`; EJS chỉ hiển thị.
-Quy tắc dữ liệu và giới hạn Sprint 1 nằm trong phần tính năng ở trên và báo cáo cuối cùng.
-Đặc tả gốc được giữ nguyên tại [initial (1).md](<initial (1).md>).
+1. [Máy chủ](src/server.js) mở SQLite, áp dụng migration, kiểm tra tồn kho
+   và khởi động Express.
+2. [Ứng dụng](src/app.js) nạp phiên, kiểm tra CSRF và kiểm soát quyền trước
+   khi chuyển yêu cầu đến các route của danh mục, độc giả và mượn trả.
+3. Route gọi controller để kiểm tra tham số và biểu mẫu. Ví dụ,
+   [route mượn trả](src/routes/loans.js) dẫn đến
+   [loan controller](src/controllers/loanController.js).
+4. [Dịch vụ mượn trả](src/services/loanService.js) kiểm tra bản còn, hạn mức
+   và quá hạn. Dịch vụ gọi [repository](src/repositories/loanRepository.js)
+   để ghi phiếu, từng chi tiết, tồn kho và nhật ký trong cùng giao dịch SQLite.
+5. Express chuyển hướng hoặc render trang EJS. Thủ thư xem kết quả trên
+   màn hình nghiệp vụ. Bạn đọc lấy lịch sử theo hồ sơ liên kết với phiên.
+
+Đặc tả hiện hành theo Excel nằm trong
+[SRS Sprint 2–3](specs/001-circulation-and-access/spec.md).
+[Đặc tả cũ](<initial (1).md>) là tài liệu tham chiếu.
+
+Với thay đổi cần đặc tả hoặc lỗi cần điều tra, xem
+[hướng dẫn Spec Kit cho GoodLib](docs/spec-kit.md).
 
 ## Xử lý lỗi khi cài/chạy
 

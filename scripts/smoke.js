@@ -6,6 +6,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { openDatabase } from '../src/db/connection.js';
+import {
+  createHttpClient,
+  provisionHttpAccount,
+  testSessionEnvironment,
+} from '../tests/fixtures/http-auth.js';
 
 const folder = mkdtempSync(path.join(tmpdir(), 'goodlib-smoke-'));
 const filename = path.join(folder, 'smoke.db');
@@ -15,11 +20,19 @@ await once(reservation, 'listening');
 const port = reservation.address().port;
 await new Promise((resolve) => reservation.close(resolve));
 const baseURL = `http://127.0.0.1:${port}`;
+const client = createHttpClient(baseURL);
+const sessionEnvironment = testSessionEnvironment();
 let child;
 
 async function start() {
   child = spawn(process.execPath, ['src/server.js'], {
-    env: { ...process.env, DB_PATH: filename, HOST: '127.0.0.1', PORT: String(port) },
+    env: {
+      ...process.env,
+      ...sessionEnvironment,
+      DB_PATH: filename,
+      HOST: '127.0.0.1',
+      PORT: String(port),
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   await new Promise((resolve, reject) => {
@@ -50,17 +63,15 @@ async function stop() {
   await exited;
 }
 async function post(route, data) {
-  const result = await fetch(baseURL + route, {
-    method: 'POST',
-    body: new URLSearchParams(data),
-    redirect: 'manual',
-  });
+  const result = await client.request(route, data);
   assert.equal(result.status, 303);
   await result.text();
 }
 
 try {
+  const credentials = await provisionHttpAccount(filename);
   await start();
+  await client.login(credentials);
   await post('/books', {
     code: 'RESTART',
     title: 'Sách sau khởi động lại',
@@ -82,7 +93,9 @@ try {
   await post('/books/2/archive', { confirm: 'yes' });
   await stop();
   await start();
-  const html = await (await fetch(baseURL + '/books')).text();
+  const reopened = await client.request('/books');
+  assert.equal(reopened.status, 200);
+  const html = await reopened.text();
   assert.match(html, /class="book-code">RESTART/);
   assert.doesNotMatch(html, /class="book-code">ARCHIVED/);
   await stop();

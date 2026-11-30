@@ -8,7 +8,7 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:3107', trace: 'retain-on-failure' },
   webServer: {
     command: 'node tests/fixtures/e2e-server.js',
-    url: 'http://127.0.0.1:3107/books',
+    url: 'http://127.0.0.1:3107/login',
     reuseExistingServer: false,
     timeout: 20000,
   },

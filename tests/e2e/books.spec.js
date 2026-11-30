@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Tên đăng nhập').fill('goodlib-test');
+  await page.getByLabel('Mật khẩu').fill('Goodlib-browser-test-2026!');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await expect(page).toHaveURL('/books');
+});
+
 test('E2E-01: add → Vietnamese search → edit → cancel/confirm archive', async ({ page }) => {
   await page.goto('/books');
   await page.screenshot({ path: 'artifacts/books-desktop.png', fullPage: true });

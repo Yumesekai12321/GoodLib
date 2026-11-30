@@ -1,0 +1,17 @@
+GoodLib · Yêu cầu môi trường
+
+Chạy ứng dụng
+- Node.js 24.x và npm đi kèm. Phiên bản Node được ghi ở .nvmrc.
+- Git để lấy mã nguồn và làm việc với lịch sử repo.
+- Chạy npm ci tại thư mục gốc để cài từ package-lock.json.
+- SQLite được cung cấp qua gói better-sqlite3 trong dependencies của npm.
+- Tạo .env từ .env.example và đặt SESSION_SECRET theo README.md.
+
+Kiểm thử trình duyệt
+- Cài Chromium bằng npx playwright install chromium.
+- Trên Linux, dùng npx playwright install --with-deps chromium khi cần cài
+  các thư viện hệ thống cho trình duyệt.
+
+Công cụ Spec Kit
+- Python 3.11+ để chạy các script Spec Kit.
+- uvx dùng khi cần gọi Specify CLI theo docs/spec-kit.md.

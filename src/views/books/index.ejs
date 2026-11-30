@@ -8,17 +8,17 @@
   <div class="catalog-toolbar"><div><h2>Danh mục sách</h2></div></div>
   <%- include('../partials/search', { q }) %>
   <% if (!books.length) { %>
-    <div class="empty-state"><span class="empty-icon" aria-hidden="true">▤</span><h3><%= q ? 'Không tìm thấy sách phù hợp' : 'Danh mục đang trống' %></h3><p><%= q ? 'Thử mã hoặc tên khác. Từ khóa cần giữ đúng dấu tiếng Việt.' : 'Thêm cuốn sách đầu tiên để bắt đầu quản lý.' %></p><a href="<%= q ? '/books' : '/books/new' %>"><%= q ? 'Xem tất cả sách' : 'Thêm sách mới' %></a></div>
+    <div class="empty-state"><span class="empty-icon" aria-hidden="true">▤</span><h3><%= q ? 'Không tìm thấy sách phù hợp' : 'Danh mục đang trống' %></h3><p><%= q ? 'Thử mã, tên, tác giả hoặc ISBN khác. Từ khóa cần giữ đúng dấu tiếng Việt.' : 'Thêm cuốn sách đầu tiên để bắt đầu quản lý.' %></p><a href="<%= q ? '/books' : '/books/new' %>"><%= q ? 'Xem tất cả sách' : 'Thêm sách mới' %></a></div>
   <% } else { %>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng sách, có thể cuộn ngang">
       <table><caption class="sr-only">Sách đang hoạt động; số còn được hệ thống tính.</caption><thead><tr><th scope="col">Mã sách</th><th scope="col">Tên sách / Tác giả</th><th scope="col">Thể loại</th><th scope="col">Năm</th><th scope="col">Tổng</th><th scope="col">Số còn</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
       <tbody><% for (const book of books) { %><tr>
         <td><span class="book-code"><%= book.code %></span></td>
-        <td class="book-info"><strong><%= book.title %></strong><span><%= book.author || 'Chưa cập nhật tác giả' %></span></td>
+        <td class="book-info"><strong><%= book.title %></strong><span><%= book.author || 'Chưa cập nhật tác giả' %></span><% if (book.isbn) { %><span>ISBN <%= book.isbn %></span><% } %></td>
         <td><%= book.category || '—' %></td><td><%= book.published_year ?? '—' %></td>
         <td class="quantity"><%= book.total_quantity %></td><td class="quantity available"><%= book.available_quantity %></td>
         <td><span class="badge <%= book.available_quantity ? 'badge-green' : 'badge-neutral' %>"><%= book.available_quantity ? 'Còn sách' : 'Hết sách' %></span></td>
-        <td class="actions"><a href="/books/<%= book.id %>/edit" aria-label="Sửa <%= book.code %>">Sửa</a><a class="danger-link" href="/books/<%= book.id %>/archive" aria-label="Xóa mềm <%= book.code %>">Xóa mềm</a></td>
+        <td class="actions"><a href="/books/<%= book.id %>/copies" aria-label="Quản lý cuốn của <%= book.code %>">Quản lý cuốn</a><a href="/books/<%= book.id %>/edit" aria-label="Sửa <%= book.code %>">Sửa</a><a class="danger-link" href="/books/<%= book.id %>/archive" aria-label="Xóa mềm <%= book.code %>">Xóa mềm</a></td>
       </tr><% } %></tbody></table>
     </div>
     <div class="catalog-bottom"><span></span>

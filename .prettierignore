@@ -5,3 +5,15 @@ data/
 test-results/
 playwright-report/
 artifacts/
+
+# Upstream Spec Kit files. Local constitution and template overrides are checked.
+/.agents/skills/speckit-*/SKILL.md
+/.specify/extensions.yml
+/.specify/extensions/bug/
+/.specify/feature.json
+/.specify/init-options.json
+/.specify/integration.json
+/.specify/integrations/
+/.specify/memory/.constitution-template.json
+/.specify/templates/*-template.md
+/.specify/workflows/

@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+<section class="page-heading compact">
+  <div><h1><%= pageTitle %></h1></div>
+</section>
+<section class="catalog" aria-label="Danh sách sách">
+  <form class="search-form" action="/catalog" method="get" role="search">
+    <div class="search-control">
+      <label for="search" class="sr-only">Tìm sách theo mã, tên, tác giả hoặc ISBN</label>
+      <input id="search" type="search" name="q" value="<%= q %>" maxlength="200" placeholder="Mã, tên sách, tác giả hoặc ISBN" />
+    </div>
+    <button type="submit" class="button button-secondary">Tìm kiếm</button>
+    <% if (q) { %><a class="clear-search" href="/catalog">Xóa bộ lọc</a><% } %>
+  </form>
+  <% if (!books.length) { %>
+    <div class="empty-state"><h2><%= q ? 'Không tìm thấy sách phù hợp' : 'Danh mục đang trống' %></h2></div>
+  <% } else { %>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng sách, có thể cuộn ngang">
+      <table>
+        <caption class="sr-only">Sách trong danh mục</caption>
+        <thead><tr>
+          <th scope="col">Mã sách</th><th scope="col">Tên sách / Tác giả</th><th scope="col">ISBN</th>
+          <th scope="col">Thể loại</th><th scope="col">Số còn</th><th scope="col">Trạng thái</th>
+        </tr></thead>
+        <tbody>
+          <% for (const book of books) { %>
+            <tr>
+              <td><span class="book-code"><%= book.code %></span></td>
+              <td class="book-info"><strong><%= book.title %></strong><span><%= book.author || 'Chưa cập nhật tác giả' %></span></td>
+              <td><%= book.isbn || '—' %></td>
+              <td><%= book.category || '—' %></td>
+              <td class="quantity available"><%= book.available_quantity %></td>
+              <td><span class="badge <%= book.available_quantity ? 'badge-green' : 'badge-neutral' %>"><%= book.available_quantity ? 'Còn sách' : 'Hết sách' %></span></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <div class="catalog-bottom">
+      <span><%= pagination.total %> đầu sách</span>
+      <nav class="pagination" aria-label="Phân trang">
+        <% if (pagination.page > 1) { %><a href="/catalog?q=<%= encodeURIComponent(q) %>&amp;page=<%= pagination.page - 1 %>">Trước</a><% } %>
+        <span>Trang <%= pagination.page %> / <%= pagination.pages %></span>
+        <% if (pagination.page < pagination.pages) { %><a href="/catalog?q=<%= encodeURIComponent(q) %>&amp;page=<%= pagination.page + 1 %>">Sau</a><% } %>
+      </nav>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

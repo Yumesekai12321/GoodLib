@@ -6,6 +6,7 @@ import { migrate } from '../../src/db/migrate.js';
 import { createApp } from '../../src/app.js';
 import { bookSchema } from '../../src/validators/bookSchemas.js';
 import { bookService } from '../../src/services/bookService.js';
+import { loanService } from '../../src/services/loanService.js';
 
 export const validBook = (overrides = {}) => ({
   code: 'BK001',
@@ -30,17 +31,24 @@ export function fixture(t) {
   return {
     db,
     filename,
-    app: createApp(db),
+    app: createApp(db, { auth: false }),
     service,
     create: (data = {}) => service.create(bookSchema.parse(validBook(data))),
   };
 }
 
 export function addLoanFixture(db, bookId, count = 2) {
-  // Test-only minimal S2 adapter contract; no readers/loans feature is shipped in S1.
-  db.exec(
-    'CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL REFERENCES books(id), returned_on TEXT) STRICT',
+  const clock = () => new Date('2026-11-08T06:00:00Z');
+  const now = clock().toISOString();
+  const readerId = Number(
+    db
+      .prepare(
+        `INSERT INTO readers
+    (code, full_name, name_search, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run('STOCKTEST', 'Độc giả thử nghiệm', 'độc giả thử nghiệm', now, now).lastInsertRowid,
   );
-  for (let i = 0; i < count; i++) db.prepare('INSERT INTO loans (book_id) VALUES (?)').run(bookId);
-  db.prepare('UPDATE books SET available_quantity=total_quantity-? WHERE id=?').run(count, bookId);
+  const service = loanService(db, { clock });
+  const openIds = Array.from({ length: count }, () => service.borrow({ readerId, bookId }).id);
+  return { service, readerId, openIds };
 }

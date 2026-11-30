@@ -1,0 +1,55 @@
+<%- include('../partials/header') %>
+<section class="page-heading">
+  <h1>Độc giả</h1>
+  <a class="button button-primary" href="/readers/new">Thêm độc giả</a>
+</section>
+<%- include('../partials/flash') %>
+<section class="catalog" aria-label="Danh sách độc giả">
+  <form class="search-form" action="/readers" method="get" role="search">
+    <div class="search-control">
+      <label for="reader-search" class="sr-only">Tìm độc giả theo mã hoặc họ tên</label>
+      <input id="reader-search" type="search" name="q" value="<%= q %>" maxlength="200" placeholder="Tìm theo mã hoặc họ tên độc giả" />
+    </div>
+    <button type="submit" class="button button-secondary">Tìm kiếm</button>
+    <% if (q) { %><a class="clear-search" href="/readers">Xóa bộ lọc</a><% } %>
+  </form>
+  <% if (!readers.length) { %>
+    <div class="empty-state">
+      <h2><%= q ? 'Không tìm thấy độc giả phù hợp' : 'Chưa có độc giả' %></h2>
+      <% if (q) { %><p>Thử mã hoặc họ tên khác và giữ nguyên dấu tiếng Việt.</p><% } %>
+    </div>
+  <% } else { %>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng độc giả, có thể cuộn ngang">
+      <table>
+        <caption class="sr-only">Độc giả đang hoạt động</caption>
+        <thead>
+          <tr><th scope="col">Mã độc giả</th><th scope="col">Họ và tên</th><th scope="col">Email</th><th scope="col">Điện thoại</th><th scope="col">Thao tác</th></tr>
+        </thead>
+        <tbody>
+          <% for (const reader of readers) { %>
+            <tr>
+              <td class="reader-code"><span class="book-code"><%= reader.code %></span></td>
+              <td><strong><%= reader.full_name %></strong></td>
+              <td><%= reader.email || '—' %></td>
+              <td><%= reader.phone || '—' %></td>
+              <td class="actions">
+                <a href="/readers/<%= reader.id %>/loans" aria-label="Lịch sử mượn <%= reader.code %>">Lịch sử mượn</a>
+                <a href="/readers/<%= reader.id %>/edit" aria-label="Sửa <%= reader.code %>">Sửa</a>
+                <a class="danger-link" href="/readers/<%= reader.id %>/archive" aria-label="Xóa mềm <%= reader.code %>">Xóa mềm</a>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <div class="catalog-bottom">
+      <span><%= pagination.total %> độc giả</span>
+      <nav class="pagination" aria-label="Phân trang độc giả">
+        <% if (pagination.page > 1) { %><a href="/readers?q=<%= encodeURIComponent(q) %>&amp;page=<%= pagination.page - 1 %>">Trước</a><% } %>
+        <span>Trang <%= pagination.page %> / <%= pagination.pages %></span>
+        <% if (pagination.page < pagination.pages) { %><a href="/readers?q=<%= encodeURIComponent(q) %>&amp;page=<%= pagination.page + 1 %>">Sau</a><% } %>
+      </nav>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

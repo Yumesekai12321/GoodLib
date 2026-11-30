@@ -2,11 +2,19 @@ import express from 'express';
 import path from 'node:path';
 import { projectRoot } from './config/paths.js';
 import { bookRoutes } from './routes/books.js';
+import { readerRoutes } from './routes/readers.js';
+import { loanRoutes, readerHistory } from './routes/loans.js';
+import { readerPortalRoutes } from './routes/readerPortal.js';
+import { createAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
-export function createApp(db) {
+export function createApp(
+  db,
+  { auth = true, sessionSecret, secureCookies = false, trustLoopbackProxy = false, clock } = {},
+) {
   const app = express();
   app.disable('x-powered-by');
+  if (trustLoopbackProxy) app.set('trust proxy', 'loopback');
   app.set('view engine', 'ejs');
   app.set('views', path.join(projectRoot, 'src/views'));
   app.use((req, res, next) => {
@@ -16,7 +24,8 @@ export function createApp(db) {
       "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
     );
     res.locals.flash = null;
-    // Local development only; also reject explicit cross-origin form submissions.
+    res.locals.currentUser = null;
+    res.locals.currentPath = req.path;
     if (
       req.method === 'POST' &&
       req.headers.origin &&
@@ -31,8 +40,17 @@ export function createApp(db) {
   });
   app.use(express.urlencoded({ extended: false, limit: '16kb' }));
   app.use(express.static(path.join(projectRoot, 'src/public')));
+  if (auth) {
+    const security = createAuth(db, { sessionSecret, secureCookies });
+    app.use(security.session, security.csrf, security.routes);
+    app.use(readerPortalRoutes(db, security.requireRoles('READER'), { clock }));
+    app.use(security.requireRoles('ADMIN', 'LIBRARIAN'));
+  }
   app.get('/', (req, res) => res.redirect('/books'));
   app.use('/books', bookRoutes(db));
+  app.get('/readers/:id/loans', readerHistory(db, { clock }));
+  app.use('/readers', readerRoutes(db));
+  app.use('/loans', loanRoutes(db, { clock }));
   app.use((req, res) =>
     res.status(404).render('errors/error', {
       pageTitle: 'Không tìm thấy',

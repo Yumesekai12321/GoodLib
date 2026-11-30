@@ -8,4 +8,5 @@ coverage/
 test-results/
 playwright-report/
 artifacts/
+/.specify/**/__pycache__/
 

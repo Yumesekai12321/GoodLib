@@ -1,0 +1,37 @@
+<%- include('../partials/header') %>
+<a class="back-link" href="/loans/new">← Mượn sách</a>
+<section class="page-heading compact">
+  <div>
+    <h1><%= pageTitle %></h1>
+    <p class="subtitle">Hạn trả dự kiến <time datetime="<%= due_on %>"><%= due_on %></time></p>
+  </div>
+</section>
+
+<% if (Object.keys(errors).length) { %>
+  <div class="alert alert-error" role="alert" tabindex="-1" data-error-summary>
+    <strong>Chưa thể lập phiếu mượn.</strong>
+    <p><%= errors._form || 'Kiểm tra các trường bên dưới.' %></p>
+  </div>
+<% } %>
+
+<form class="book-form" method="post" action="/loans/batch" data-save-form data-batch-scan>
+  <%- include('../partials/csrf') %>
+  <div class="form-grid">
+    <div class="field">
+      <label for="batch-reader-code">Mã thẻ độc giả</label>
+      <input id="batch-reader-code" name="readerCode" value="<%= values.readerCode %>" maxlength="32" autocomplete="off" autofocus required<% if (errors.readerCode) { %> aria-invalid="true" aria-describedby="batch-reader-error"<% } %> />
+      <% if (errors.readerCode) { %><p class="field-error" id="batch-reader-error"><%= errors.readerCode %></p><% } %>
+    </div>
+    <div class="field">
+      <label for="batch-copy-codes">Mã vạch các bản sách</label>
+      <textarea id="batch-copy-codes" name="copyCodes" rows="5" maxlength="<%= maxCopies * 34 %>" spellcheck="false" aria-describedby="batch-copy-help<%= errors.copyCodes ? ' batch-copy-error' : '' %>"<% if (errors.copyCodes) { %> aria-invalid="true"<% } %> required><%= values.copyCodes %></textarea>
+      <p class="field-help" id="batch-copy-help">Quét hoặc nhập mỗi mã trên một dòng, tối đa <%= maxCopies %> mã.</p>
+      <% if (errors.copyCodes) { %><p class="field-error" id="batch-copy-error"><%= errors.copyCodes %></p><% } %>
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="button button-secondary" href="/loans">Hủy</a>
+    <button class="button button-primary" type="submit">Lập phiếu mượn</button>
+  </div>
+</form>
+<%- include('../partials/footer') %>
