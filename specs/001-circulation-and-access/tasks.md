@@ -11,14 +11,14 @@
 
 ## Sprint 3
 
-- [ ] T007 · 3.1 Chốt luồng và ngoại lệ trong `spec.md`.
-- [ ] T008 · 3.2 US-01 Mượn đúng bản, 14 ngày, tối đa 5, chặn khi có lượt quá hạn.
-- [ ] T009 · 3.3 US-06 Trả đúng bản, hoàn kho một lần.
-- [ ] T010 · 3.4 US-07 Gia hạn một lần, ghi hạn trước/sau.
-- [ ] T011 · 3.5 US-08 Nhật ký và lịch sử riêng của Bạn đọc.
-- [ ] T012 · 3.6–3.7 Luồng nhập mã/quét và danh sách kèm số ngày quá hạn.
-- [ ] T013 · 3.8–3.9 Kiểm thử và hồi quy cục bộ.
-- [ ] T014 · 3.2/3.3 US-01/06 Tạo một phiếu gồm nhiều bản, hoàn tác toàn phiếu
+- [x] T007 · 3.1 Chốt luồng và ngoại lệ trong `spec.md`.
+- [x] T008 · 3.2 US-01 Mượn đúng bản, 14 ngày, tối đa 5, chặn khi có lượt quá hạn.
+- [x] T009 · 3.3 US-06 Trả đúng bản, hoàn kho một lần.
+- [x] T010 · 3.4 US-07 Gia hạn một lần, ghi hạn trước/sau.
+- [x] T011 · 3.5 US-08 Nhật ký và lịch sử riêng của Bạn đọc.
+- [x] T012 · 3.6–3.7 Luồng nhập mã/quét và danh sách kèm số ngày quá hạn.
+- [x] T013 · 3.8–3.9 Kiểm thử và hồi quy cục bộ.
+- [x] T014 · 3.2/3.3 US-01/06 Tạo một phiếu gồm nhiều bản, hoàn tác toàn phiếu
       khi một bản bị từ chối, trả riêng từng chi tiết. Đã xác minh bằng kiểm thử tích hợp và Chromium.
 
 Sprint Planning, Review/Retro của nhóm và tích hợp nhánh `develop` còn mở.
