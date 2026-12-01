@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { authRepository } from '../repositories/authRepository.js';
+import { normalizeSearch } from '../utils/normalize.js';
 import { DomainError } from '../utils/errors.js';
 import { readerSchema } from '../validators/readerSchemas.js';
 
@@ -31,10 +32,15 @@ const provisionSchema = z.object({
   readerCode: readerSchema.shape.code.optional(),
 });
 
+export function needsReaderName(db, readerCode) {
+  return !authRepository(db).findReaderByCode(readerCode);
+}
+
 export async function provisionUser(db, data) {
   const parsed = provisionSchema.safeParse(data);
   if (!parsed.success) throw new DomainError(parsed.error.issues[0].message, 422);
   const { username, password, role, readerCode } = parsed.data;
+  const readerName = typeof data.readerName === 'string' ? data.readerName : undefined;
   if (role === 'READER' && !readerCode)
     throw new DomainError('Cần nhập mã độc giả cho tài khoản bạn đọc.', 422);
   if (role !== 'READER' && readerCode)
@@ -45,9 +51,30 @@ export async function provisionUser(db, data) {
   try {
     return db
       .transaction(() => {
-        const readerId = readerCode ? repository.findActiveReaderId(readerCode) : null;
-        if (readerId === undefined)
-          throw new DomainError('Không tìm thấy độc giả đang hoạt động với mã đã nhập.', 422);
+        let readerId = null;
+        if (readerCode) {
+          const existing = repository.findReaderByCode(readerCode);
+          if (existing?.is_active) readerId = existing.id;
+          else if (existing) {
+            throw new DomainError('Không tìm thấy độc giả đang hoạt động với mã đã nhập.', 422);
+          } else {
+            const reader = readerSchema.safeParse({
+              code: readerCode,
+              full_name: readerName ?? '',
+              email: '',
+              phone: '',
+            });
+            if (!reader.success) throw new DomainError(reader.error.issues[0].message, 422);
+            readerId = repository.createReader({
+              code: reader.data.code,
+              fullName: reader.data.full_name,
+              nameSearch: normalizeSearch(reader.data.full_name),
+              email: reader.data.email,
+              phone: reader.data.phone,
+              timestamp: new Date().toISOString(),
+            });
+          }
+        }
         if (readerId !== null && repository.hasLinkedAccount(readerId))
           throw new DomainError('Độc giả này đã có tài khoản.');
         return repository.createUser({

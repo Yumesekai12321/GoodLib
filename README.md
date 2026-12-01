@@ -55,9 +55,9 @@ Server kiểm tra migration và tồn kho trước khi mở cổng. Dùng `Ctrl+
 
 ### 5. Cấp tài khoản Bạn đọc
 
-Đăng nhập bằng tài khoản nhân viên, vào **Độc giả → Thêm độc giả** và tạo mã
-thẻ, ví dụ `DOC01`. Mở terminal thứ hai ở cùng thư mục và dùng cùng cấu hình
-SQLite với máy chủ. Tạo tài khoản rồi đăng nhập từ cửa sổ trình duyệt riêng.
+Mở terminal ở cùng thư mục và dùng cùng cấu hình SQLite với máy chủ. Lệnh dưới
+đây sẽ hỏi mật khẩu; nếu `DOC01` chưa có, lệnh hỏi thêm họ tên rồi tạo thẻ và
+tài khoản Bạn đọc cùng lúc. Nếu thẻ đã tồn tại, tài khoản được liên kết với thẻ đó.
 
 ```powershell
 npm run db:create-user -- bandoc READER DOC01

@@ -4,9 +4,12 @@ export function authRepository(db) {
     VALUES (@username, @passwordHash, @role, @readerId, @timestamp, @timestamp)
     RETURNING id, username, role
   `);
-  const activeReaderId = db
-    .prepare('SELECT id FROM readers WHERE code = ? AND is_active = 1')
-    .pluck();
+  const readerByCode = db.prepare('SELECT id, is_active FROM readers WHERE code = ?');
+  const insertReader = db.prepare(`
+    INSERT INTO readers (code, full_name, name_search, email, phone, created_at, updated_at)
+    VALUES (@code, @fullName, @nameSearch, @email, @phone, @timestamp, @timestamp)
+    RETURNING id
+  `);
   const linkedAccount = db.prepare('SELECT 1 FROM users WHERE reader_id = ?');
   const activeAccounts = `FROM users AS u
     LEFT JOIN readers AS r ON r.id = u.reader_id
@@ -28,7 +31,8 @@ export function authRepository(db) {
 
   return {
     createUser: (values) => insertUser.get(values),
-    findActiveReaderId: (code) => activeReaderId.get(code),
+    findReaderByCode: (code) => readerByCode.get(code),
+    createReader: (values) => insertReader.get(values).id,
     hasLinkedAccount: (readerId) => Boolean(linkedAccount.get(readerId)),
     findLoginUser: (username) => loginUser.get(username),
     findActiveUser: (id) => activeUser.get(id),
