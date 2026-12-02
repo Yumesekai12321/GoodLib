@@ -11,6 +11,7 @@
   <form method="post" action="/loans/<%= loan.id %>/renew" data-save-form>
     <%- include('../partials/csrf') %>
     <input type="hidden" name="confirm" value="yes" />
+    <input type="hidden" name="renewalPreview" value="<%= renewalPreview %>" />
     <div class="form-actions">
       <a class="button button-secondary" href="/loans">Hủy</a>
       <button class="button button-primary" type="submit">Xác nhận gia hạn</button>
