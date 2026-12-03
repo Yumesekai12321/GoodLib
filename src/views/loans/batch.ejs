@@ -1,10 +1,7 @@
 <%- include('../partials/header') %>
 <a class="back-link" href="/loans/new">← Mượn sách</a>
 <section class="page-heading compact">
-  <div>
-    <h1><%= pageTitle %></h1>
-    <p class="subtitle">Hạn trả dự kiến <time datetime="<%= due_on %>"><%= due_on %></time></p>
-  </div>
+  <h1><%= pageTitle %></h1>
 </section>
 
 <% if (Object.keys(errors).length) { %>
@@ -14,8 +11,11 @@
   </div>
 <% } %>
 
+<p class="loan-preview">Hạn trả dự kiến <time datetime="<%= due_on %>"><%= due_on %></time></p>
+
 <form class="book-form" method="post" action="/loans/batch" data-save-form data-batch-scan>
   <%- include('../partials/csrf') %>
+  <input type="hidden" name="checkoutPreview" value="<%= checkoutPreview %>" />
   <div class="form-grid">
     <div class="field">
       <label for="batch-reader-code">Mã thẻ độc giả</label>
@@ -26,6 +26,7 @@
       <label for="batch-copy-codes">Mã vạch các bản sách</label>
       <textarea id="batch-copy-codes" name="copyCodes" rows="5" maxlength="<%= maxCopies * 34 %>" spellcheck="false" aria-describedby="batch-copy-help<%= errors.copyCodes ? ' batch-copy-error' : '' %>"<% if (errors.copyCodes) { %> aria-invalid="true"<% } %> required><%= values.copyCodes %></textarea>
       <p class="field-help" id="batch-copy-help">Quét hoặc nhập mỗi mã trên một dòng, tối đa <%= maxCopies %> mã.</p>
+      <output for="batch-copy-codes" class="batch-count" data-batch-count></output>
       <% if (errors.copyCodes) { %><p class="field-error" id="batch-copy-error"><%= errors.copyCodes %></p><% } %>
     </div>
   </div>

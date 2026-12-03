@@ -1,13 +1,7 @@
 <%- include('../partials/header') %>
 <a class="back-link" href="/loans">← Lượt mượn sách</a>
 <section class="page-heading compact">
-  <div>
-    <h1><%= pageTitle %></h1>
-    <p class="subtitle">
-      Ngày mượn dự kiến <time datetime="<%= borrowed_on %>"><%= borrowed_on %></time>
-      · Hạn trả dự kiến <time datetime="<%= due_on %>"><%= due_on %></time>
-    </p>
-  </div>
+  <h1><%= pageTitle %></h1>
   <a class="button button-secondary" href="/loans/batch">Mượn nhiều bản</a>
 </section>
 
@@ -18,9 +12,15 @@
   </div>
 <% } %>
 
+<p class="loan-preview">
+  Ngày mượn dự kiến <time datetime="<%= borrowed_on %>"><%= borrowed_on %></time>
+  · Hạn trả dự kiến <time datetime="<%= due_on %>"><%= due_on %></time>
+</p>
+
 <form class="book-form" method="post" action="/loans" aria-labelledby="scan-borrow-heading" data-save-form data-borrow-scan>
   <h2 class="form-section-heading" id="scan-borrow-heading">Mượn theo mã vạch</h2>
   <%- include('../partials/csrf') %>
+  <input type="hidden" name="checkoutPreview" value="<%= checkoutPreview %>" />
   <div class="form-grid">
     <div class="field">
       <label for="readerCode">Mã thẻ độc giả</label>
@@ -41,6 +41,9 @@
 <section class="page-heading compact"><div><h2 id="manual-borrow-heading">Chọn từ danh sách</h2></div></section>
 <form class="book-form" method="post" action="/loans" aria-labelledby="manual-borrow-heading" data-save-form>
   <%- include('../partials/csrf') %>
+  <input type="hidden" name="checkoutPreview" value="<%= checkoutPreview %>" />
+  <input type="hidden" name="operationId" value="<%= operationId %>" />
+  <% const hasBorrowableBooks = books.some((book) => book.borrowable_quantity > 0); %>
   <div class="form-grid">
     <div class="field">
       <label for="readerId">Độc giả</label>
@@ -58,16 +61,16 @@
       <select id="bookId" name="bookId" required<% if (errors.bookId) { %> aria-invalid="true" aria-describedby="bookId-error"<% } %>>
         <option value="">Chọn sách</option>
         <% for (const book of books) { %>
-          <option value="<%= book.id %>"<% if (String(book.id) === values.bookId) { %> selected<% } %>><%= book.code %> · <%= book.title %> (còn <%= book.available_quantity %>)</option>
+          <option value="<%= book.id %>"<% if (String(book.id) === values.bookId) { %> selected<% } %><% if (!book.borrowable_quantity) { %> disabled<% } %>><%= book.code %> · <%= book.title %> (<%= book.borrowable_quantity ? book.borrowable_quantity + " bản có thể mượn" : "đã giữ hết" %>)</option>
         <% } %>
       </select>
       <% if (errors.bookId) { %><p class="field-error" id="bookId-error"><%= errors.bookId %></p><% } %>
-      <% if (!books.length) { %><p class="field-help">Hiện không có sách còn cuốn để cho mượn. <a href="/books">Xem danh mục</a></p><% } %>
+      <% if (!hasBorrowableBooks) { %><p class="field-help">Hiện không có bản sách có thể mượn. <a href="/books">Xem danh mục</a></p><% } %>
     </div>
   </div>
   <div class="form-actions">
     <a class="button button-secondary" href="/loans">Hủy</a>
-    <button class="button button-primary" type="submit"<% if (!readers.length || !books.length) { %> disabled<% } %>>Xác nhận mượn</button>
+    <button class="button button-primary" type="submit"<% if (!readers.length || !hasBorrowableBooks) { %> disabled<% } %>>Xác nhận mượn</button>
   </div>
 </form>
 <%- include('../partials/footer') %>

@@ -12,7 +12,7 @@
   <div class="table-wrap" tabindex="0" role="region" aria-label="Các bản trong phiếu, có thể cuộn ngang">
     <table>
       <caption class="sr-only">Các bản trong phiếu mượn</caption>
-      <thead><tr><th scope="col">Sách</th><th scope="col">Mã vạch</th><th scope="col">Hạn trả</th><th scope="col">Ngày trả</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+      <thead><tr><th scope="col">Sách</th><th scope="col">Mã vạch</th><th scope="col">Hạn trả</th><th scope="col">Ngày trả</th><th scope="col">Trạng thái</th><th scope="col">Tiền phạt</th><th scope="col">Thao tác</th></tr></thead>
       <tbody>
         <% for (const loan of loans) { %>
           <% const late = !loan.returned_on && loan.due_on < today; %>
@@ -22,10 +22,19 @@
             <td><time datetime="<%= loan.due_on %>"><%= loan.due_on %></time></td>
             <td><% if (loan.returned_on) { %><time datetime="<%= loan.returned_on %>"><%= loan.returned_on %></time><% } else { %>—<% } %></td>
             <td><span class="badge <%= loan.returned_on ? 'badge-neutral' : late ? 'badge-danger' : 'badge-green' %>"><%= loan.returned_on ? 'Đã trả' : late ? 'Quá hạn' : 'Đang mượn' %></span></td>
+            <td class="quantity">
+              <% if (loan.returned_on && loan.fine_amount > 0) { %>
+                <span class="fine-recorded"><%= formatVnd(loan.fine_amount) %></span>
+              <% } else if (!loan.returned_on && loan.estimated_fine > 0) { %>
+                <span class="fine-estimated"><%= formatVnd(loan.estimated_fine) %> (tạm tính)</span>
+              <% } else { %>
+                —
+              <% } %>
+            </td>
             <td class="actions">
               <% if (!loan.returned_on) { %>
                 <a href="/loans/<%= loan.id %>/return" aria-label="Trả sách <%= loan.copy_code %>">Trả sách</a>
-                <% if (!late && loan.renew_count === 0) { %><a href="/loans/<%= loan.id %>/renew">Gia hạn</a><% } %>
+                <% if (!late && loan.renew_count < policy.max_renewals) { %><a href="/loans/<%= loan.id %>/renew">Gia hạn</a><% } %>
               <% } %>
               <a href="/loans/<%= loan.id %>/events">Nhật ký</a>
             </td>
