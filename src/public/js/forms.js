@@ -23,6 +23,18 @@ batchForm?.elements.readerCode.addEventListener('keydown', (event) => {
   batchForm.elements.copyCodes.focus();
 });
 
+if (batchForm) {
+  const input = batchForm.elements.copyCodes;
+  const output = batchForm.querySelector('[data-batch-count]');
+  function updateBatchCount() {
+    const count = input.value.trim().split(/\s+/u).filter(Boolean).length;
+    const message = count + ' mã đã nhập';
+    if (output.value !== message) output.value = message;
+  }
+  input.addEventListener('input', updateBatchCount);
+  updateBatchCount();
+}
+
 // A page restored from the browser's back/forward cache must remain usable.
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) window.location.reload();
