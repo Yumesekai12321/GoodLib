@@ -1,0 +1,43 @@
+<%- include('../partials/header') %>
+<section class="page-heading compact">
+  <div>
+    <p class="eyebrow">QUẢN TRỊ / CẤU HÌNH</p>
+    <h1><%= pageTitle %></h1>
+    <p class="subtitle">Quản trị viên thiết lập hạn mức mượn, gia hạn và đơn giá phạt quá hạn.</p>
+  </div>
+</section>
+<%- include('../partials/flash') %>
+<% if (Object.keys(errors).length) { %>
+  <div class="alert alert-error" role="alert" tabindex="-1" data-error-summary>
+    <strong>Chưa thể lưu cấu hình.</strong> Kiểm tra các trường bên dưới.
+    <% if (errors._form) { %><p><%= errors._form %></p><% } %>
+  </div>
+<% } %>
+<form class="book-form" method="post" action="/settings" data-save-form>
+  <%- include('../partials/csrf') %>
+  <div class="form-section-heading">
+    <h2>Thông số lưu thông</h2>
+    <p><span aria-hidden="true">*</span> Áp dụng ngay cho lượt mượn, gia hạn và trả sách tiếp theo</p>
+  </div>
+  <div class="form-grid">
+    <%- include('../partials/formField', { name: 'max_open_loans', label: 'Số bản mượn tối đa mỗi độc giả', type: 'number', required: true, wide: false, minValue: 1, maxValue: 50, help: 'Số nguyên từ 1 đến 50 bản chưa trả cùng lúc.' }) %>
+    <%- include('../partials/formField', { name: 'loan_days', label: 'Số ngày mượn mặc định', type: 'number', required: true, wide: false, minValue: 1, maxValue: 365, help: 'Số nguyên từ 1 đến 365 ngày lịch cho mỗi phiếu mới.' }) %>
+    <%- include('../partials/formField', { name: 'max_renewals', label: 'Số lần gia hạn tối đa', type: 'number', required: true, wide: false, minValue: 0, maxValue: 10, help: 'Số nguyên từ 0 đến 10. Đặt 0 để tắt gia hạn.' }) %>
+    <%- include('../partials/formField', { name: 'renewal_days', label: 'Số ngày cộng thêm khi gia hạn', type: 'number', required: true, wide: false, minValue: 1, maxValue: 365, help: 'Số nguyên từ 1 đến 365 ngày lịch cho mỗi lần gia hạn.' }) %>
+    <%- include('../partials/formField', { name: 'fine_per_day', label: 'Tiền phạt quá hạn mỗi ngày (VNĐ)', type: 'number', required: true, wide: false, minValue: 0, maxValue: 1000000, help: 'Số nguyên từ 0 đến 1.000.000 VNĐ/ngày trễ.' }) %>
+    <%- include('../partials/formField', { name: 'max_fine_per_loan', label: 'Mức phạt tối đa mỗi lượt (VNĐ)', type: 'number', required: true, wide: false, minValue: 0, maxValue: 10000000, help: 'Từ 0 đến 10.000.000 VNĐ. Đặt 0 nếu không giới hạn.' }) %>
+    <%- include('../partials/formField', { name: 'reservation_hold_hours', label: 'Thời gian giữ đặt mượn (giờ)', type: 'number', required: true, wide: false, minValue: 1, maxValue: 168, help: 'Số nguyên từ 1 đến 168 giờ (mặc định 24 giờ). Quá hạn yêu cầu tự động hết hiệu lực.' }) %>
+  </div>
+  <aside class="stock-note">
+    <strong>Ghi nhận lịch sử</strong>
+    <p>Tiền phạt của các lượt đã trả trước đây giữ nguyên giá trị đã chốt tại thời điểm trả sách.</p>
+    <% if (policy.updated_at) { %>
+      <p>Cập nhật gần nhất: <time datetime="<%= policy.updated_at %>"><%= policy.updated_at %></time><% if (policy.updated_by_username) { %> · bởi <strong><%= policy.updated_by_username %></strong><% } %></p>
+    <% } %>
+  </aside>
+  <div class="form-actions">
+    <a class="button button-secondary" href="/books">Về danh mục</a>
+    <button class="button button-primary" type="submit">Lưu quy định</button>
+  </div>
+</form>
+<%- include('../partials/footer') %>

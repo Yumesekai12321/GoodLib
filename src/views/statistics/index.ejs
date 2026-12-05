@@ -1,0 +1,161 @@
+<%- include('../partials/header') %>
+<section class="page-heading compact">
+  <div>
+    <p class="eyebrow">BÁO CÁO / TỔNG QUAN</p>
+    <h1><%= pageTitle %></h1>
+    <p class="subtitle">Số liệu tổng hợp tại ngày <time datetime="<%= today %>"><%= today %></time> · Quy định hiện hành: tối đa <%= policy.max_open_loans %> bản, <%= policy.loan_days %> ngày, phạt <%= formatVnd(policy.fine_per_day) %>/ngày.</p>
+  </div>
+  <a class="button button-secondary" href="/loans/overdue">Xem danh sách quá hạn</a>
+</section>
+
+<section class="stats-grid" aria-label="Chỉ số tổng hợp thư viện">
+  <article class="stat-card">
+    <span class="stat-label">Đầu sách hoạt động</span>
+    <strong class="stat-value"><%= overview.active_books %></strong>
+    <span class="stat-meta"><%= overview.archived_books %> đầu sách đã lưu trữ</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Tổng số bản sách</span>
+    <strong class="stat-value"><%= overview.total_copies %></strong>
+    <span class="stat-meta">Còn <%= overview.available_copies %> · Đang mượn <%= overview.borrowed_copies %></span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Độc giả hoạt động</span>
+    <strong class="stat-value"><%= overview.active_readers %></strong>
+    <span class="stat-meta"><%= overview.archived_readers %> hồ sơ đã lưu trữ</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Lượt mượn / trả</span>
+    <strong class="stat-value"><%= overview.total_loans %></strong>
+    <span class="stat-meta">Đang mở <%= overview.open_loans %> · Đã trả <%= overview.returned_loans %> · Đặt mượn chờ <%= overview.pending_reservations %></span>
+  </article>
+  <article class="stat-card stat-card-danger">
+    <span class="stat-label">Đang quá hạn</span>
+    <strong class="stat-value"><%= overview.overdue_loans %></strong>
+    <span class="stat-meta">Đã gia hạn: <%= overview.renewed_loans %> lượt</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Tiền phạt đã thu</span>
+    <strong class="stat-value"><%= formatVnd(overview.collected_fine_total) %></strong>
+    <span class="stat-meta">Tạm tính chưa thu: <%= formatVnd(overview.estimated_overdue_fine_total) %></span>
+  </article>
+</section>
+
+<section class="catalog stats-chart-panel" aria-labelledby="chart-heading">
+  <div class="catalog-toolbar">
+    <div>
+      <h2 id="chart-heading">Phân bố trạng thái lượt mượn</h2>
+      <p>Biểu đồ so sánh số lượng lượt mượn đang mở, quá hạn và đã trả.</p>
+    </div>
+  </div>
+  <div class="chart-wrap">
+    <svg class="stats-chart" viewBox="0 0 600 196" role="img" aria-label="Biểu đồ trạng thái lượt mượn">
+      <% for (const bar of chartBars) { %>
+        <text class="chart-label" x="8" y="<%= bar.labelY %>"><%= bar.label %></text>
+        <rect class="chart-track" x="190" y="<%= bar.barY %>" width="320" height="22" rx="6" />
+        <% if (bar.barWidth > 0) { %>
+          <rect class="chart-bar chart-bar-<%= bar.variant %>" x="190" y="<%= bar.barY %>" width="<%= bar.barWidth %>" height="22" rx="6" />
+        <% } %>
+        <text class="chart-value" x="<%= bar.valueX %>" y="<%= bar.labelY %>"><%= bar.count %></text>
+      <% } %>
+    </svg>
+  </div>
+</section>
+
+<div class="stats-panels">
+  <section class="catalog" aria-labelledby="top-books-heading">
+    <div class="catalog-toolbar">
+      <div>
+        <h2 id="top-books-heading">Đầu sách được mượn nhiều</h2>
+        <p>Top 5 đầu sách có tổng lượt mượn cao nhất.</p>
+      </div>
+    </div>
+    <% if (!topBooks.length) { %>
+      <div class="empty-state"><p>Chưa có dữ liệu lượt mượn.</p></div>
+    <% } else { %>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng đầu sách mượn nhiều">
+        <table>
+          <thead><tr>
+            <th scope="col">Sách</th><th scope="col">Tổng lượt</th><th scope="col">Đang mượn</th>
+          </tr></thead>
+          <tbody>
+            <% for (const book of topBooks) { %>
+              <tr>
+                <td class="book-info"><strong><%= book.title %></strong><span class="book-code"><%= book.code %><% if (book.author) { %> · <%= book.author %><% } %></span></td>
+                <td class="quantity"><%= book.loan_count %></td>
+                <td class="quantity"><%= book.open_count %></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="catalog" aria-labelledby="categories-heading">
+    <div class="catalog-toolbar">
+      <div>
+        <h2 id="categories-heading">Phân bổ theo thể loại</h2>
+        <p>Tổng hợp các đầu sách đang hoạt động.</p>
+      </div>
+    </div>
+    <% if (!categories.length) { %>
+      <div class="empty-state"><p>Chưa có đầu sách đang hoạt động.</p></div>
+    <% } else { %>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng phân bổ thể loại">
+        <table>
+          <thead><tr>
+            <th scope="col">Thể loại</th><th scope="col">Đầu sách</th><th scope="col">Tổng bản</th><th scope="col">Số còn</th>
+          </tr></thead>
+          <tbody>
+            <% for (const category of categories) { %>
+              <tr>
+                <td><strong><%= category.category_name %></strong></td>
+                <td class="quantity"><%= category.book_count %></td>
+                <td class="quantity"><%= category.total_copies %></td>
+                <td class="quantity available"><%= category.available_copies %></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+</div>
+
+<section class="catalog stats-overdue-panel" aria-labelledby="overdue-summary-heading">
+  <div class="catalog-toolbar">
+    <div>
+      <h2 id="overdue-summary-heading">Lượt quá hạn cần xử lý</h2>
+      <p>Tối đa 5 lượt có số ngày trễ cao nhất tính đến <%= today %>.</p>
+    </div>
+    <a href="/loans/overdue">Tất cả quá hạn</a>
+  </div>
+  <% if (!overdueLoans.length) { %>
+    <div class="empty-state"><p>Không có lượt mượn nào đang quá hạn.</p></div>
+  <% } else { %>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng tóm tắt lượt quá hạn">
+      <table>
+        <thead><tr>
+          <th scope="col">Sách</th><th scope="col">Mã vạch</th><th scope="col">Độc giả</th>
+          <th scope="col">Hạn trả</th><th scope="col">Số ngày trễ</th><th scope="col">Phạt tạm tính</th>
+          <th scope="col">Thao tác</th>
+        </tr></thead>
+        <tbody>
+          <% for (const loan of overdueLoans) { %>
+            <tr>
+              <td class="book-info"><strong><%= loan.title %></strong><span class="book-code"><%= loan.book_code %></span></td>
+              <td><%= loan.copy_code ?? '—' %></td>
+              <td class="book-info"><strong><%= loan.full_name %></strong><span class="book-code"><%= loan.reader_code %></span></td>
+              <td><time datetime="<%= loan.due_on %>"><%= loan.due_on %></time></td>
+              <td class="quantity"><%= loan.days_late %></td>
+              <td class="quantity"><%= formatVnd(loan.estimated_fine) %></td>
+              <td class="actions"><a href="/loans/<%= loan.id %>/return">Trả sách</a></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

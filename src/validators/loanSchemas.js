@@ -24,14 +24,18 @@ export const scanBorrowSchema = z.strictObject({
   copyCode: circulationCode,
 });
 
-export const batchBorrowSchema = z.strictObject({
-  readerCode: circulationCode,
-  copyCodes: z
-    .string()
-    .max(MAX_OPEN_LOANS * 34)
-    .transform((value) => value.trim().split(/\s+/u))
-    .pipe(z.array(circulationCode).min(1).max(MAX_OPEN_LOANS)),
-});
+export function createBatchBorrowSchema(maxCopies = MAX_OPEN_LOANS) {
+  return z.strictObject({
+    readerCode: circulationCode,
+    copyCodes: z
+      .string()
+      .max(maxCopies * 34)
+      .transform((value) => value.trim().split(/\s+/u))
+      .pipe(z.array(circulationCode).min(1).max(maxCopies)),
+  });
+}
+
+export const batchBorrowSchema = createBatchBorrowSchema(MAX_OPEN_LOANS);
 
 export const scanReturnSchema = z.strictObject({
   copyCode: circulationCode,

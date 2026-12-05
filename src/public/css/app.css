@@ -197,6 +197,23 @@ h2 {
   background: var(--red-soft);
   color: var(--red);
 }
+.badge-warning {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.inline-action-form {
+  display: inline-block;
+  margin: 0;
+}
+.inline-action-form + .inline-action-form,
+a + .inline-action-form {
+  margin-left: 8px;
+}
+.button-sm {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
 .search-form {
   display: flex;
   align-items: flex-end;
@@ -351,6 +368,99 @@ tbody tr:last-child td {
   color: var(--red);
   background: var(--red-soft);
   border-color: #e6b9af;
+}
+.alert-warning {
+  color: var(--amber);
+  background: var(--amber-soft);
+  border-color: #e8cfa0;
+}
+.fine-recorded {
+  font-weight: 700;
+  color: var(--ink);
+}
+.fine-estimated {
+  font-weight: 600;
+  color: var(--red);
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 4px 16px #203b3504;
+}
+.stat-card-danger {
+  border-color: #e6b9af;
+  background: var(--red-soft);
+}
+.stat-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.stat-value {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stat-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+.stats-chart-panel,
+.stats-overdue-panel {
+  margin-bottom: 24px;
+}
+.chart-wrap {
+  padding: 18px 26px 24px;
+  overflow-x: auto;
+}
+.stats-chart {
+  display: block;
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+}
+.chart-label {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.chart-value {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.chart-track {
+  fill: #eef2ea;
+}
+.chart-bar-green {
+  fill: var(--green);
+}
+.chart-bar-danger {
+  fill: var(--red);
+}
+.chart-bar-neutral {
+  fill: #6d7b73;
+}
+.chart-bar-amber {
+  fill: var(--amber);
+}
+.stats-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
 }
 .back-link {
   display: inline-block;
@@ -512,8 +622,13 @@ tbody tr:last-child td {
   .catalog-bottom {
     padding-inline: 18px;
   }
-  .form-grid {
+  .form-grid,
+  .stats-grid,
+  .stats-panels {
     grid-template-columns: 1fr;
+  }
+  .chart-wrap {
+    padding-inline: 18px;
   }
   .book-form,
   .confirmation-card {

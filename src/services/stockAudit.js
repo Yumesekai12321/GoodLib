@@ -1,11 +1,11 @@
-import { MAX_OPEN_LOANS } from '../config/loanPolicy.js';
+import { policyService } from './policyService.js';
 import { findCirculationIssues, findStockIssues } from '../repositories/inventoryRepository.js';
 
 export function auditStock(db) {
-  return db.transaction(() => [
-    ...findStockIssues(db),
-    ...findCirculationIssues(db, MAX_OPEN_LOANS),
-  ])();
+  return db.transaction(() => {
+    const { max_open_loans } = policyService(db).get();
+    return [...findStockIssues(db), ...findCirculationIssues(db, max_open_loans)];
+  })();
 }
 
 export function stockAuditReport(db) {

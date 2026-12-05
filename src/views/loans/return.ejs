@@ -6,9 +6,15 @@
   <p>Mã vạch bản sách: <%= loan.copy_code ?? '—' %></p>
   <p>Độc giả: <%= loan.reader_code %> · <%= loan.full_name %></p>
   <p>Hạn trả: <time datetime="<%= loan.due_on %>"><%= loan.due_on %></time></p>
+  <% if (!loan.returned_on && overdueDays > 0) { %>
+    <div class="alert alert-warning" role="status">
+      <strong>Trả sách quá hạn <%= overdueDays %> ngày.</strong>
+      <p>Đơn giá áp dụng: <%= formatVnd(policy.fine_per_day) %>/ngày<% if (policy.max_fine_per_loan > 0) { %> · Tối đa <%= formatVnd(policy.max_fine_per_loan) %>/lượt<% } %>. Tiền phạt sẽ ghi nhận: <strong><%= formatVnd(fineAmount) %></strong>.</p>
+    </div>
+  <% } %>
   <% if (error) { %><div class="alert alert-error" role="alert" tabindex="-1" data-error-summary><%= error %></div><% } %>
   <% if (loan.returned_on) { %>
-    <p>Đã trả vào ngày <time datetime="<%= loan.returned_on %>"><%= loan.returned_on %></time>.</p>
+    <p>Đã trả vào ngày <time datetime="<%= loan.returned_on %>"><%= loan.returned_on %></time>.<% if (loan.fine_amount > 0) { %> Trễ <%= loan.overdue_days %> ngày · Tiền phạt đã ghi nhận: <strong><%= formatVnd(loan.fine_amount) %></strong>.<% } %></p>
   <% } else { %>
     <form method="post" action="/loans/<%= loan.id %>/return" data-save-form>
       <%- include('../partials/csrf') %>

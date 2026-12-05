@@ -5,6 +5,9 @@ import { bookRoutes } from './routes/books.js';
 import { readerRoutes } from './routes/readers.js';
 import { loanRoutes, readerHistory } from './routes/loans.js';
 import { readerPortalRoutes } from './routes/readerPortal.js';
+import { reservationRoutes } from './routes/reservations.js';
+import { settingsRoutes } from './routes/settings.js';
+import { statisticsRoutes } from './routes/statistics.js';
 import { createAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -44,13 +47,18 @@ export function createApp(
     const security = createAuth(db, { sessionSecret, secureCookies });
     app.use(security.session, security.csrf, security.routes);
     app.use(readerPortalRoutes(db, security.requireRoles('READER'), { clock }));
+    app.use('/settings', security.requireRoles('ADMIN'), settingsRoutes(db, { clock }));
     app.use(security.requireRoles('ADMIN', 'LIBRARIAN'));
+  } else {
+    app.use('/settings', settingsRoutes(db, { clock }));
   }
   app.get('/', (req, res) => res.redirect('/books'));
   app.use('/books', bookRoutes(db));
   app.get('/readers/:id/loans', readerHistory(db, { clock }));
   app.use('/readers', readerRoutes(db));
   app.use('/loans', loanRoutes(db, { clock }));
+  app.use('/reservations', reservationRoutes(db, { clock }));
+  app.use('/statistics', statisticsRoutes(db, { clock }));
   app.use((req, res) =>
     res.status(404).render('errors/error', {
       pageTitle: 'Không tìm thấy',

@@ -89,5 +89,28 @@ export function findCirculationIssues(db, openLoanLimit) {
     WHERE NOT EXISTS (SELECT 1 FROM loans l WHERE l.loan_slip_id=s.id)`,
     )
     .all();
-  return [...copyIssues, ...slipIssues];
+  const hasFineColumn = db
+    .prepare("SELECT 1 FROM pragma_table_info('loans') WHERE name='fine_amount'")
+    .get();
+  if (!hasFineColumn) return [...copyIssues, ...slipIssues];
+  const openLoanFines = db
+    .prepare(
+      `SELECT 'open_loan_fine' AS kind, id FROM loans
+    WHERE returned_on IS NULL AND (fine_amount > 0 OR overdue_days > 0 OR fine_rate_applied > 0)`,
+    )
+    .all();
+  const hasReservations = db
+    .prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='reservations'")
+    .get();
+  if (!hasReservations) return [...copyIssues, ...slipIssues, ...openLoanFines];
+  const reservationIssues = db
+    .prepare(
+      `SELECT 'reservation_loan_mismatch' AS kind, rsv.id
+      FROM reservations rsv
+      LEFT JOIN loans l ON l.id = rsv.loan_id
+      WHERE (rsv.status = 'CONFIRMED' AND (l.id IS NULL OR l.reader_id != rsv.reader_id OR l.book_id != rsv.book_id))
+         OR (rsv.status != 'CONFIRMED' AND rsv.loan_id IS NOT NULL)`,
+    )
+    .all();
+  return [...copyIssues, ...slipIssues, ...openLoanFines, ...reservationIssues];
 }

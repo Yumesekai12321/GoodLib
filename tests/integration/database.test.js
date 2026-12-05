@@ -32,9 +32,32 @@ test('DB-01: upgrading an existing Sprint 1 catalog keeps books and archived sto
     migrate(db);
     migrate(db);
     assert.deepEqual(db.prepare(catalog).all(), before);
-    assert.equal(db.prepare('SELECT count(*) FROM schema_migrations').pluck().get(), 6);
+    assert.equal(db.prepare('SELECT count(*) FROM schema_migrations').pluck().get(), 8);
     assert.equal(db.prepare('SELECT author_search FROM books').pluck().get(), 'đỗ an');
     assert.equal(db.prepare('SELECT count(*) FROM book_copies WHERE is_active=0').pluck().get(), 4);
+    assert.deepEqual(
+      db
+        .prepare(
+          'SELECT max_open_loans, loan_days, max_renewals, renewal_days, fine_per_day, max_fine_per_loan, reservation_hold_hours FROM circulation_policies WHERE id=1',
+        )
+        .get(),
+      {
+        max_open_loans: 5,
+        loan_days: 14,
+        max_renewals: 1,
+        renewal_days: 14,
+        fine_per_day: 2000,
+        max_fine_per_loan: 200000,
+        reservation_hold_hours: 24,
+      },
+    );
+    assert.equal(
+      db
+        .prepare("SELECT count(*) FROM sqlite_schema WHERE type='table' AND name='reservations'")
+        .pluck()
+        .get(),
+      1,
+    );
     for (const table of ['readers', 'loans', 'loan_events', 'users'])
       assert.equal(db.prepare(`SELECT count(*) FROM ${table}`).pluck().get(), 0);
     assert.deepEqual(auditStock(db), []);
@@ -51,7 +74,7 @@ test('DB-01: repeated migration preserves data; closing/reopening DB keeps edite
   service.archive(archived);
   migrate(db);
   migrate(db);
-  assert.equal(db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 6);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 8);
   db.close();
   const reopened = openDatabase(filename);
   try {

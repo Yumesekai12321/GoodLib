@@ -150,14 +150,14 @@ try {
   await step(
     'AC-01',
     'Cấu hình từ .env.example; migration hai lần',
-    'Sáu migration được ghi một lần, DB mới không có sách',
+    'Tám migration được ghi một lần, DB mới không có sách',
     () => {
       run('scripts/migrate.js');
       run('scripts/migrate.js');
       const data = snapshot();
-      assert.equal(data.migrations, 6);
+      assert.equal(data.migrations, 8);
       assert.equal(data.books.length, 0);
-      return 'Migration 2 lần thành công với 6 mục trong ledger và 0 sách.';
+      return 'Migration 2 lần thành công với 8 mục trong ledger và 0 sách.';
     },
   );
   await step('AC-02', 'Seed hai lần theo README', 'Thêm 6 rồi 0 sách, không trùng', () => {

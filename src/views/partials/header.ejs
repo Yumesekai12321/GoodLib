@@ -19,6 +19,7 @@
         <% if (reader) { %>
           <nav class="main-nav" aria-label="Điều hướng chính">
             <a href="/catalog" <% if (path === '/catalog') { %>aria-current="page"<% } %>>Danh mục sách</a>
+            <a href="/my-reservations" <% if (path.startsWith('/my-reservations')) { %>aria-current="page"<% } %>>Đặt mượn của tôi</a>
             <a href="/my-loans" <% if (path === '/my-loans') { %>aria-current="page"<% } %>>Lịch sử mượn của tôi</a>
           </nav>
         <% } else if (path !== '/login' || user) { %>
@@ -27,6 +28,11 @@
             <a href="/readers" <% if (path.startsWith('/readers')) { %>aria-current="page"<% } %>>Độc giả</a>
             <a href="/loans" <% if (path.startsWith('/loans') && path !== '/loans/overdue') { %>aria-current="page"<% } %>>Mượn trả</a>
             <a href="/loans/overdue" <% if (path === '/loans/overdue') { %>aria-current="page"<% } %>>Quá hạn</a>
+            <a href="/reservations" <% if (path.startsWith('/reservations')) { %>aria-current="page"<% } %>>Đặt mượn</a>
+            <a href="/statistics" <% if (path.startsWith('/statistics')) { %>aria-current="page"<% } %>>Thống kê</a>
+            <% if (user?.role === 'ADMIN') { %>
+              <a href="/settings" <% if (path.startsWith('/settings')) { %>aria-current="page"<% } %>>Quy định</a>
+            <% } %>
           </nav>
         <% } %>
         <% if (user) { %>

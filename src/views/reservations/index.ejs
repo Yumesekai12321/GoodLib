@@ -1,0 +1,85 @@
+<%- include('../partials/header') %>
+<section class="page-heading compact">
+  <div>
+    <h1><%= pageTitle %></h1>
+    <p class="subtitle">Xác nhận cho mượn bất kỳ lúc nào trước khi yêu cầu hết hạn; yêu cầu quá hạn tự động chuyển sang hết hiệu lực.</p>
+  </div>
+  <a class="button button-secondary" href="/loans">Danh sách lượt mượn</a>
+</section>
+<%- include('../partials/flash') %>
+<%
+  const statusMeta = {
+    PENDING: { label: 'Chờ xác nhận', cls: 'badge-warning' },
+    CONFIRMED: { label: 'Đã xác nhận', cls: 'badge-green' },
+    CANCELLED: { label: 'Bạn đọc đã hủy', cls: 'badge-neutral' },
+    REJECTED: { label: 'Đã từ chối', cls: 'badge-danger' },
+    EXPIRED: { label: 'Hết hạn', cls: 'badge-danger' },
+  };
+%>
+<section class="catalog" aria-label="<%= pageTitle %>">
+  <form class="search-form" action="/reservations" method="get">
+    <div class="search-control">
+      <label for="staff-reservation-status">Trạng thái</label>
+      <select id="staff-reservation-status" name="status">
+        <option value="all"<% if (status === 'all') { %> selected<% } %>>Tất cả</option>
+        <option value="pending"<% if (status === 'pending') { %> selected<% } %>>Chờ xác nhận</option>
+        <option value="confirmed"<% if (status === 'confirmed') { %> selected<% } %>>Đã xác nhận</option>
+        <option value="expired"<% if (status === 'expired') { %> selected<% } %>>Hết hạn</option>
+        <option value="rejected"<% if (status === 'rejected') { %> selected<% } %>>Đã từ chối</option>
+        <option value="cancelled"<% if (status === 'cancelled') { %> selected<% } %>>Bạn đọc đã hủy</option>
+      </select>
+    </div>
+    <button class="button button-secondary" type="submit">Lọc</button>
+  </form>
+  <% if (!reservations.length) { %>
+    <div class="empty-state"><h2>Không có yêu cầu đặt mượn phù hợp</h2></div>
+  <% } else { %>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng yêu cầu đặt mượn">
+      <table>
+        <caption class="sr-only"><%= pageTitle %></caption>
+        <thead><tr>
+          <th scope="col">Độc giả</th><th scope="col">Sách</th>
+          <th scope="col">Thời điểm đặt</th><th scope="col">Hết hạn lúc</th>
+          <th scope="col">Trạng thái</th><th scope="col">Thao tác</th>
+        </tr></thead>
+        <tbody>
+          <% for (const item of reservations) { %>
+            <% const badge = statusMeta[item.status] || { label: item.status, cls: 'badge-neutral' }; %>
+            <tr>
+              <td class="book-info">
+                <a href="/readers/<%= item.reader_id %>/loans"><strong><%= item.full_name %></strong><span class="book-code"><%= item.reader_code %></span></a>
+              </td>
+              <td class="book-info"><strong><%= item.title %></strong><span class="book-code"><%= item.book_code %> · Còn <%= item.available_quantity %></span></td>
+              <td><time datetime="<%= item.requested_at %>"><%= formatLibraryDateTime(item.requested_at) %></time></td>
+              <td><time datetime="<%= item.expires_at %>"><%= formatLibraryDateTime(item.expires_at) %></time></td>
+              <td><span class="badge <%= badge.cls %>"><%= badge.label %></span></td>
+              <td class="actions">
+                <% if (item.status === 'PENDING') { %>
+                  <a href="/reservations/<%= item.id %>/confirm">Xác nhận mượn</a>
+                  <form class="inline-action-form" method="post" action="/reservations/<%= item.id %>/reject" data-save-form>
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="confirm" value="yes" />
+                    <button class="button button-secondary button-sm" type="submit">Từ chối</button>
+                  </form>
+                <% } else if (item.status === 'CONFIRMED' && item.loan_slip_id) { %>
+                  <a href="/loans/slips/<%= item.loan_slip_id %>">Phiếu #<%= item.loan_slip_id %><% if (item.copy_code) { %> (<%= item.copy_code %>)<% } %></a>
+                <% } else { %>
+                  —
+                <% } %>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <div class="catalog-bottom">
+      <span><%= pagination.total %> yêu cầu</span>
+      <nav class="pagination" aria-label="Phân trang">
+        <% if (pagination.page > 1) { %><a href="/reservations?status=<%= status %>&amp;page=<%= pagination.page - 1 %>">Trước</a><% } %>
+        <span>Trang <%= pagination.page %> / <%= pagination.pages %></span>
+        <% if (pagination.page < pagination.pages) { %><a href="/reservations?status=<%= status %>&amp;page=<%= pagination.page + 1 %>">Sau</a><% } %>
+      </nav>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

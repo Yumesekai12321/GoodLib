@@ -51,7 +51,9 @@ export function loanRepository(db) {
   const insert = db.prepare(`INSERT INTO loans
     (loan_slip_id, reader_id, book_id, book_copy_id, borrowed_on, due_on, created_at, updated_at)
     VALUES (@slipId, @readerId, @bookId, @copyId, @borrowed, @due, @now, @now)`);
-  const markReturned = db.prepare(`UPDATE loans SET returned_on=@today, updated_at=@now
+  const markReturned = db.prepare(`UPDATE loans
+    SET returned_on=@today, overdue_days=@overdueDays, fine_amount=@fineAmount,
+        fine_rate_applied=@fineRateApplied, updated_at=@now
     WHERE id=@loanId AND returned_on IS NULL`);
   const event = db.prepare(`INSERT INTO loan_events
     (loan_id,event_type,previous_due_on,new_due_on,actor_user_id,occurred_at)

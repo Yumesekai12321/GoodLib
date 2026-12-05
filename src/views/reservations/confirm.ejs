@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+<a class="back-link" href="/reservations">← Yêu cầu đặt mượn</a>
+<section class="confirmation-card">
+  <h1><%= pageTitle %></h1>
+  <p><strong><%= reservation.book_code %> · <%= reservation.title %></strong> (còn <%= reservation.available_quantity %> bản)</p>
+  <p>Độc giả: <%= reservation.reader_code %> · <%= reservation.full_name %></p>
+  <p>Thời điểm đặt: <time datetime="<%= reservation.requested_at %>"><%= formatLibraryDateTime(reservation.requested_at) %></time></p>
+  <p>Hết hạn giữ sách: <time datetime="<%= reservation.expires_at %>"><%= formatLibraryDateTime(reservation.expires_at) %></time></p>
+  <% if (error) { %>
+    <div class="alert alert-error" role="alert" tabindex="-1" data-error-summary><%= error %></div>
+  <% } %>
+  <% if (reservation.status !== 'PENDING') { %>
+    <p>Yêu cầu này hiện ở trạng thái: <strong><%= reservation.status %></strong>.</p>
+  <% } else { %>
+    <form method="post" action="/reservations/<%= reservation.id %>/confirm" data-save-form>
+      <%- include('../partials/csrf') %>
+      <input type="hidden" name="confirm" value="yes" />
+      <div class="field">
+        <label for="reservation-copy-code">Mã vạch bản sách (tùy chọn)</label>
+        <input id="reservation-copy-code" name="copyCode" value="<%= values.copyCode ?? '' %>" maxlength="32" autocomplete="off" />
+        <small class="field-help">Để trống nếu hệ thống tự chọn một bản còn rảnh của đầu sách này.</small>
+      </div>
+      <div class="form-actions">
+        <a class="button button-secondary" href="/reservations">Hủy</a>
+        <button class="button button-primary" type="submit">Xác nhận cho mượn</button>
+      </div>
+    </form>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

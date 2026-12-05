@@ -1,7 +1,15 @@
 <%- include('../partials/header') %>
 <section class="page-heading compact">
-  <div><h1><%= pageTitle %></h1></div>
+  <div>
+    <h1><%= pageTitle %></h1>
+    <p class="subtitle">Yêu cầu đặt mượn được giữ tối đa <%= policy.reservation_hold_hours %> giờ để thủ thư xác nhận.</p>
+  </div>
+  <a class="button button-secondary" href="/my-reservations">Đặt mượn của tôi</a>
 </section>
+<%- include('../partials/flash') %>
+<% if (error) { %>
+  <div class="alert alert-error" role="alert" tabindex="-1" data-error-summary><%= error %></div>
+<% } %>
 <section class="catalog" aria-label="Danh sách sách">
   <form class="search-form" action="/catalog" method="get" role="search">
     <div class="search-control">
@@ -19,10 +27,13 @@
         <caption class="sr-only">Sách trong danh mục</caption>
         <thead><tr>
           <th scope="col">Mã sách</th><th scope="col">Tên sách / Tác giả</th><th scope="col">ISBN</th>
-          <th scope="col">Thể loại</th><th scope="col">Số còn</th><th scope="col">Trạng thái</th>
+          <th scope="col">Thể loại</th><th scope="col">Số còn</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th>
         </tr></thead>
         <tbody>
           <% for (const book of books) { %>
+            <% const pending = pendingCounts[book.id] || 0; %>
+            <% const reservable = Math.max(0, book.available_quantity - pending); %>
+            <% const alreadyReserved = pendingBookIds.has(book.id); %>
             <tr>
               <td><span class="book-code"><%= book.code %></span></td>
               <td class="book-info"><strong><%= book.title %></strong><span><%= book.author || 'Chưa cập nhật tác giả' %></span></td>
@@ -30,6 +41,18 @@
               <td><%= book.category || '—' %></td>
               <td class="quantity available"><%= book.available_quantity %></td>
               <td><span class="badge <%= book.available_quantity ? 'badge-green' : 'badge-neutral' %>"><%= book.available_quantity ? 'Còn sách' : 'Hết sách' %></span></td>
+              <td class="actions">
+                <% if (alreadyReserved) { %>
+                  <a href="/my-reservations">Đã đặt mượn</a>
+                <% } else if (reservable > 0) { %>
+                  <form class="inline-action-form" method="post" action="/catalog/<%= book.id %>/reserve" data-save-form>
+                    <%- include('../partials/csrf') %>
+                    <button class="button button-secondary button-sm" type="submit" aria-label="Đặt mượn <%= book.code %>">Đặt mượn</button>
+                  </form>
+                <% } else { %>
+                  —
+                <% } %>
+              </td>
             </tr>
           <% } %>
         </tbody>
