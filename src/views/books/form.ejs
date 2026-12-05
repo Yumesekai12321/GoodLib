@@ -1,9 +1,18 @@
 <%- include('../partials/header') %>
 <a class="back-link" href="/books">← Danh mục sách</a>
-<section class="page-heading compact"><div><p class="eyebrow">THƯ VIỆN / <%= id ? 'CHỈNH SỬA' : 'THÊM MỚI' %></p><h1><%= pageTitle %></h1><p class="subtitle">Thông tin đầy đủ giúp mỗi cuốn sách dễ được tìm thấy.</p></div></section>
+<section class="page-heading compact"><div><p class="eyebrow">THƯ VIỆN / <%= id ? 'CHỈNH SỬA' : 'THÊM MỚI' %></p><h1><%= pageTitle %></h1></div></section>
 <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert" tabindex="-1" data-error-summary><strong>Chưa thể lưu sách.</strong> Kiểm tra các trường bên dưới.<% if (errors._form) { %><p><%= errors._form %></p><% } %></div><% } %>
 <form class="book-form" method="post" action="<%= id ? '/books/' + id : '/books' %>" data-save-form>
   <%- include('../partials/csrf') %>
+  <% if (id) { %><input type="hidden" name="bookVersion" value="<%= version %>" /><% } %>
+  <% if (reviewCurrent) { %>
+    <aside class="stock-note">
+      <strong>Thông tin hiện tại trong hệ thống</strong>
+      <p>Mã <%= savedStock.code %> · <%= savedStock.title %></p>
+      <p>Tác giả <%= savedStock.author || '—' %> · ISBN <%= savedStock.isbn || '—' %> · Thể loại <%= savedStock.category || '—' %> · Năm <%= savedStock.published_year ?? '—' %></p>
+      <p>Tổng số bản <%= savedStock.total_quantity %>. Biểu mẫu đã điền lại số lượng hiện tại. Nếu muốn đổi số lượng, hãy nhập lại số mới.</p>
+    </aside>
+  <% } %>
   <div class="form-section-heading"><h2>Thông tin sách</h2><p><span aria-hidden="true">*</span> Trường bắt buộc</p></div>
   <div class="form-grid">
     <%- include('../partials/formField', { name: 'code', label: 'Mã sách', type: 'text', required: true, wide: false, help: '1–32 ký tự A–Z, số, _ hoặc -. Hệ thống tự chuyển thành chữ hoa.' }) %>
@@ -14,7 +23,7 @@
     <%- include('../partials/formField', { name: 'published_year', label: 'Năm xuất bản', type: 'number', required: false, wide: false, help: 'Số nguyên 0–9999; để trống nếu chưa rõ.' }) %>
     <%- include('../partials/formField', { name: 'total_quantity', label: 'Tổng số cuốn', type: 'number', required: true, wide: false, maxValue: maxBookCopies, help: 'Từ 0 đến ' + maxBookCopies.toLocaleString('vi-VN') + ' cuốn. Khi tăng tổng, hệ thống tạo mã cuốn. Khi giảm tổng, hệ thống chỉ xóa mềm cuốn có sẵn, bắt đầu từ cuốn thêm sau cùng.' }) %>
   </div>
-  <aside class="stock-note"><strong>Số còn do hệ thống cập nhật</strong><p>Số còn = tổng − số cuốn chưa trả.</p><% if (id) { %><p>Trước khi lưu: tổng <%= values.total_quantity %> · số còn <%= values.available_quantity ?? '—' %>.</p><% } %></aside>
+  <aside class="stock-note"><strong>Còn trong kho do hệ thống cập nhật</strong><p>Còn trong kho = tổng số bản − số bản chưa trả.</p><% if (savedStock) { %><p>Đang lưu trong hệ thống: tổng <%= savedStock.total_quantity %> bản · còn trong kho <%= savedStock.available_quantity %> bản.</p><% } %></aside>
   <div class="form-actions"><a class="button button-secondary" href="/books">Hủy</a><button class="button button-primary" type="submit"><%= id ? 'Lưu thay đổi' : 'Thêm sách' %></button></div>
 </form>
 <%- include('../partials/footer') %>

@@ -25,7 +25,7 @@ export function findStockIssues(db) {
     .all();
 }
 
-export function findCirculationIssues(db, openLoanLimit) {
+export function findCirculationIssues(db, openLoanLimit, now) {
   const foreignKeys = db
     .pragma('foreign_key_check')
     .map((row) => ({ kind: 'foreign_key', ...row }));
@@ -89,5 +89,52 @@ export function findCirculationIssues(db, openLoanLimit) {
     WHERE NOT EXISTS (SELECT 1 FROM loans l WHERE l.loan_slip_id=s.id)`,
     )
     .all();
-  return [...copyIssues, ...slipIssues];
+  const hasFineColumn = db
+    .prepare("SELECT 1 FROM pragma_table_info('loans') WHERE name='fine_amount'")
+    .get();
+  if (!hasFineColumn) return [...copyIssues, ...slipIssues];
+  const openLoanFines = db
+    .prepare(
+      `SELECT 'open_loan_fine' AS kind, id FROM loans
+    WHERE returned_on IS NULL AND (fine_amount > 0 OR overdue_days > 0 OR fine_rate_applied > 0)`,
+    )
+    .all();
+  const hasReservations = db
+    .prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='reservations'")
+    .get();
+  if (!hasReservations) return [...copyIssues, ...slipIssues, ...openLoanFines];
+  const reservationIssues = db
+    .prepare(
+      `SELECT 'reservation_loan_mismatch' AS kind, rsv.id
+      FROM reservations rsv
+      LEFT JOIN loans l ON l.id = rsv.loan_id
+      WHERE (rsv.status = 'CONFIRMED' AND (l.id IS NULL OR l.reader_id != rsv.reader_id OR l.book_id != rsv.book_id))
+         OR (rsv.status != 'CONFIRMED' AND rsv.loan_id IS NOT NULL)`,
+    )
+    .all();
+  const overReserved = db
+    .prepare(
+      `SELECT 'reservation_stock_shortage' AS kind, b.id, b.code AS book_code,
+      b.available_quantity, count(*) AS active_reservations
+      FROM reservations rsv JOIN books b ON b.id=rsv.book_id
+      WHERE rsv.status='PENDING' AND rsv.expires_at>?
+      GROUP BY b.id HAVING count(*)>b.available_quantity`,
+    )
+    .all(now);
+  const inactiveReservations = db
+    .prepare(
+      `SELECT 'inactive_reservation' AS kind, rsv.id, rsv.book_id, rsv.reader_id
+      FROM reservations rsv
+      JOIN readers r ON r.id=rsv.reader_id JOIN books b ON b.id=rsv.book_id
+      WHERE rsv.status='PENDING' AND rsv.expires_at>? AND (r.is_active=0 OR b.is_active=0)`,
+    )
+    .all(now);
+  return [
+    ...copyIssues,
+    ...slipIssues,
+    ...openLoanFines,
+    ...reservationIssues,
+    ...overReserved,
+    ...inactiveReservations,
+  ];
 }
