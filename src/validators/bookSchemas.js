@@ -44,6 +44,12 @@ export const bookSchema = z
   })
   .strict();
 
+export const bookEditSchema = bookSchema.extend({
+  bookVersion: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, 'Hãy mở lại biểu mẫu để lấy thông tin sách hiện tại.'),
+});
+
 export const bookCopySchema = z.object({ code: bookCodeSchema }).strict();
 
 export const idSchema = z

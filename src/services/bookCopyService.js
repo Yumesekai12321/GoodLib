@@ -2,6 +2,7 @@ import { maxBookCopies } from '../config/catalogPolicy.js';
 import { bookCopyRepository } from '../repositories/bookCopyRepository.js';
 import { bookRepository } from '../repositories/bookRepository.js';
 import { openLoanCount } from '../repositories/inventoryRepository.js';
+import { countActiveBookReservations } from '../repositories/reservationRepository.js';
 import { DomainError, notFound } from '../utils/errors.js';
 
 export function assertBookCopyLimit(total) {
@@ -9,7 +10,7 @@ export function assertBookCopyLimit(total) {
     throw new DomainError(`Mỗi đầu sách có tối đa ${maxBookCopies} cuốn.`, 422, 'total_quantity');
 }
 
-export function bookCopyService(db) {
+export function bookCopyService(db, { clock = () => new Date() } = {}) {
   const books = bookRepository(db);
   const copies = bookCopyRepository(db);
 
@@ -61,16 +62,23 @@ export function bookCopyService(db) {
     },
     update(bookId, id, { code }) {
       db.transaction(() => {
-        getCopy(bookId, id);
+        const { copy } = getCopy(bookId, id);
+        if (copy.on_loan)
+          throw new DomainError('Không thể đổi mã vạch khi cuốn sách đang được mượn.', 409, 'code');
         assertUniqueCode(code, id);
         copies.update(id, code, new Date().toISOString());
       }).immediate();
     },
     archive(bookId, id) {
       db.transaction(() => {
-        const { copy } = getCopy(bookId, id);
+        const { book, copy } = getCopy(bookId, id);
         if (copy.on_loan) throw new DomainError('Không thể xóa mềm cuốn sách chưa trả.');
-        const now = new Date().toISOString();
+        const now = clock().toISOString();
+        if (book.available_quantity - 1 < countActiveBookReservations(db, bookId, now)) {
+          throw new DomainError(
+            'Không thể xóa mềm cuốn sách vì số cuốn còn lại không đủ cho các lượt đặt giữ.',
+          );
+        }
         copies.archive(id, now);
         updateStock(bookId, copies.count(bookId), now);
       }).immediate();

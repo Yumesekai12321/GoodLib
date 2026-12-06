@@ -4,10 +4,10 @@ import { bookCopyController } from '../controllers/bookCopyController.js';
 import { bookService } from '../services/bookService.js';
 import { bookCopyService } from '../services/bookCopyService.js';
 
-export function bookRoutes(db) {
+export function bookRoutes(db, { clock } = {}) {
   const router = Router();
-  const controller = bookController(bookService(db));
-  const copies = bookCopyController(bookCopyService(db));
+  const controller = bookController(bookService(db, { clock }));
+  const copies = bookCopyController(bookCopyService(db, { clock }));
   router.get('/', controller.index);
   router.get('/new', controller.new);
   router.post('/', controller.create);

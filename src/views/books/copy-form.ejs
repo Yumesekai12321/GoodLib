@@ -2,6 +2,12 @@
 <a class="back-link" href="/books/<%= book.id %>/copies">← Các cuốn sách</a>
 <section class="page-heading compact"><div><h1><%= pageTitle %></h1><p class="subtitle"><%= book.code %> · <%= book.title %></p></div></section>
 <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert" tabindex="-1" data-error-summary><strong>Chưa thể lưu cuốn sách.</strong><% if (errors._form) { %><p><%= errors._form %></p><% } %></div><% } %>
+<% if (locked) { %>
+  <div class="alert alert-warning" role="status">
+    <p>Mã vạch hiện tại: <strong><%= values.code %></strong></p>
+    <p>Cuốn sách đang được mượn. Bạn có thể đổi mã vạch sau khi sách được trả.</p>
+  </div>
+<% } else { %>
 <form class="book-form" method="post" action="/books/<%= book.id %>/copies<%= id ? '/' + id : '' %>" data-save-form>
   <%- include('../partials/csrf') %>
   <div class="form-grid">
@@ -9,4 +15,5 @@
   </div>
   <div class="form-actions"><a class="button button-secondary" href="/books/<%= book.id %>/copies">Hủy</a><button class="button button-primary" type="submit"><%= id ? 'Lưu mã cuốn' : 'Thêm cuốn sách' %></button></div>
 </form>
+<% } %>
 <%- include('../partials/footer') %>
