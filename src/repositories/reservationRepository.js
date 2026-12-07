@@ -1,3 +1,8 @@
+export const borrowableBookQuantitySql = `MAX(0, available_quantity - (
+  SELECT COUNT(*) FROM reservations
+  WHERE book_id = books.id AND status = 'PENDING' AND expires_at > @now
+))`;
+
 const joinedReservations = `FROM reservations rsv
   JOIN readers r ON r.id = rsv.reader_id
   JOIN books b ON b.id = rsv.book_id
@@ -11,6 +16,24 @@ const reservationColumns = `rsv.*,
   u.username AS actor_username,
   l.loan_slip_id, c.code AS copy_code`;
 
+export function countActiveBookReservations(db, bookId, now) {
+  return db
+    .prepare(
+      "SELECT count(*) FROM reservations WHERE book_id = ? AND status = 'PENDING' AND expires_at > ?",
+    )
+    .pluck()
+    .get(bookId, now);
+}
+
+export function countActiveReaderReservations(db, readerId, now) {
+  return db
+    .prepare(
+      "SELECT count(*) FROM reservations WHERE reader_id = ? AND status = 'PENDING' AND expires_at > ?",
+    )
+    .pluck()
+    .get(readerId, now);
+}
+
 export function reservationRepository(db) {
   const expireOverdue = db.prepare(`UPDATE reservations
     SET status = 'EXPIRED', resolved_at = @now, updated_at = @now
@@ -20,19 +43,12 @@ export function reservationRepository(db) {
   const findBook = db.prepare(
     'SELECT id, code, title, available_quantity, is_active FROM books WHERE id = ?',
   );
-  const copyByCode = db.prepare(
-    'SELECT id, book_id, code, is_active FROM book_copies WHERE code = ?',
-  );
   const get = db.prepare(`SELECT ${reservationColumns} ${joinedReservations} WHERE rsv.id = ?`);
 
-  const countPendingForReader = db
-    .prepare("SELECT count(*) FROM reservations WHERE reader_id = ? AND status = 'PENDING'")
-    .pluck();
-  const countPendingForBook = db
-    .prepare("SELECT count(*) FROM reservations WHERE book_id = ? AND status = 'PENDING'")
-    .pluck();
   const pendingBookIdsForReader = db
-    .prepare("SELECT book_id FROM reservations WHERE reader_id = ? AND status = 'PENDING'")
+    .prepare(
+      "SELECT book_id FROM reservations WHERE reader_id = ? AND status = 'PENDING' AND expires_at > ?",
+    )
     .pluck();
 
   const insert = db.prepare(`INSERT INTO reservations
@@ -50,31 +66,14 @@ export function reservationRepository(db) {
   const confirm = db.prepare(`UPDATE reservations
     SET status = 'CONFIRMED', loan_id = @loanId, actor_user_id = @actorUserId,
         resolved_at = @now, updated_at = @now
-    WHERE id = @id AND status = 'PENDING'`);
+    WHERE id = @id AND status = 'PENDING' AND expires_at > @now`);
 
   return {
     expireOverdue: (now) => expireOverdue.run({ now }).changes,
     findReader: (id) => findReader.get(id),
     findBook: (id) => findBook.get(id),
-    copyByCode: (code) => copyByCode.get(code),
     get: (id) => get.get(id),
-    countPendingForReader: (readerId) => countPendingForReader.get(readerId),
-    countPendingForBook: (bookId) => countPendingForBook.get(bookId),
-    pendingBookIdsForReader: (readerId) => new Set(pendingBookIdsForReader.all(readerId)),
-    pendingCountsForBooks(bookIds) {
-      if (!bookIds.length) return {};
-      const placeholders = bookIds.map(() => '?').join(',');
-      const rows = db
-        .prepare(
-          `SELECT book_id, COUNT(*) AS count FROM reservations
-          WHERE status = 'PENDING' AND book_id IN (${placeholders})
-          GROUP BY book_id`,
-        )
-        .all(...bookIds);
-      const counts = {};
-      for (const row of rows) counts[row.book_id] = row.count;
-      return counts;
-    },
+    pendingBookIdsForReader: (readerId, now) => new Set(pendingBookIdsForReader.all(readerId, now)),
     insert: (values) => Number(insert.run(values).lastInsertRowid),
     cancel: (values) => cancel.run(values),
     reject: (values) => reject.run(values),

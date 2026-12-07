@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { formFields } from '../tests/fixtures/form-fields.js';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -84,7 +85,10 @@ try {
     total_quantity: '2',
     published_year: '',
   });
+  const edit = await client.request('/books/1/edit');
+  assert.equal(edit.status, 200);
   await post('/books/1', {
+    ...formFields(await edit.text(), 'bookVersion'),
     code: 'RESTART',
     title: 'Sách sau khởi động lại',
     total_quantity: '5',

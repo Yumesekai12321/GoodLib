@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { formFields } from '../tests/fixtures/form-fields.js';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -155,9 +156,9 @@ try {
       run('scripts/migrate.js');
       run('scripts/migrate.js');
       const data = snapshot();
-      assert.equal(data.migrations, 8);
+      assert.equal(data.migrations, 9);
       assert.equal(data.books.length, 0);
-      return 'Migration 2 lần thành công với 8 mục trong ledger và 0 sách.';
+      return 'Migration 2 lần thành công với 9 mục trong ledger và 0 sách.';
     },
   );
   await step('AC-02', 'Seed hai lần theo README', 'Thêm 6 rồi 0 sách, không trùng', () => {
@@ -235,7 +236,8 @@ try {
     },
   );
   await step('AC-07', 'Sửa tổng MAY2 từ 3 lên 5', 'Tổng/số còn=5 trong DB', async () => {
-    await post(`/books/${bookId}`, { ...book, total_quantity: '5' });
+    const fields = formFields(await get(`/books/${bookId}/edit`), 'bookVersion');
+    await post(`/books/${bookId}`, { ...book, ...fields, total_quantity: '5' });
     const saved = snapshot().books.find((row) => row.id === bookId);
     assert.equal(saved.total_quantity, 5);
     assert.equal(saved.available_quantity, 5);

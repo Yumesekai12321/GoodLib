@@ -25,7 +25,7 @@ export function findStockIssues(db) {
     .all();
 }
 
-export function findCirculationIssues(db, openLoanLimit) {
+export function findCirculationIssues(db, openLoanLimit, now) {
   const foreignKeys = db
     .pragma('foreign_key_check')
     .map((row) => ({ kind: 'foreign_key', ...row }));
@@ -112,5 +112,29 @@ export function findCirculationIssues(db, openLoanLimit) {
          OR (rsv.status != 'CONFIRMED' AND rsv.loan_id IS NOT NULL)`,
     )
     .all();
-  return [...copyIssues, ...slipIssues, ...openLoanFines, ...reservationIssues];
+  const overReserved = db
+    .prepare(
+      `SELECT 'reservation_stock_shortage' AS kind, b.id, b.code AS book_code,
+      b.available_quantity, count(*) AS active_reservations
+      FROM reservations rsv JOIN books b ON b.id=rsv.book_id
+      WHERE rsv.status='PENDING' AND rsv.expires_at>?
+      GROUP BY b.id HAVING count(*)>b.available_quantity`,
+    )
+    .all(now);
+  const inactiveReservations = db
+    .prepare(
+      `SELECT 'inactive_reservation' AS kind, rsv.id, rsv.book_id, rsv.reader_id
+      FROM reservations rsv
+      JOIN readers r ON r.id=rsv.reader_id JOIN books b ON b.id=rsv.book_id
+      WHERE rsv.status='PENDING' AND rsv.expires_at>? AND (r.is_active=0 OR b.is_active=0)`,
+    )
+    .all(now);
+  return [
+    ...copyIssues,
+    ...slipIssues,
+    ...openLoanFines,
+    ...reservationIssues,
+    ...overReserved,
+    ...inactiveReservations,
+  ];
 }

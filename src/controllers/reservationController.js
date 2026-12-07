@@ -14,12 +14,17 @@ function parseId(value) {
 }
 
 export function reservationController(service) {
-  function confirmForm(res, reservation, { values = {}, error = null, status = 200 } = {}) {
+  function confirmForm(
+    res,
+    reservation,
+    { values = {}, error = null, copyError = false, status = 200 } = {},
+  ) {
     return res.status(status).render('reservations/confirm', {
       pageTitle: `Xác nhận đặt mượn #${reservation.id}`,
       reservation,
       values,
       error,
+      copyError,
       formatLibraryDateTime,
     });
   }
@@ -67,10 +72,12 @@ export function reservationController(service) {
         });
         return res.redirect(303, '/reservations?notice=confirmed');
       } catch (error) {
-        if (!(error instanceof DomainError) || error.status === 404) throw error;
+        if (!(error instanceof DomainError) || (error.status === 404 && error.field !== 'copyCode'))
+          throw error;
         return confirmForm(res, service.get(id), {
           values,
           error: error.message,
+          copyError: error.field === 'copyCode',
           status: error.status,
         });
       }

@@ -1,4 +1,5 @@
 import { readerRepository } from '../repositories/readerRepository.js';
+import { countActiveReaderReservations } from '../repositories/reservationRepository.js';
 import { DomainError } from '../utils/errors.js';
 import { normalizeSearch } from '../utils/normalize.js';
 
@@ -8,7 +9,7 @@ function normalizeReader(values) {
   return { ...values, name_search: normalizeSearch(values.full_name) };
 }
 
-export function readerService(db) {
+export function readerService(db, { clock = () => new Date() } = {}) {
   const repository = readerRepository(db);
 
   function get(id) {
@@ -54,7 +55,13 @@ export function readerService(db) {
     if (repository.hasOpenLoans(id)) {
       throw new DomainError('Không thể xóa mềm độc giả còn sách chưa trả.');
     }
-    repository.archive(id, new Date().toISOString());
+    const now = clock().toISOString();
+    if (countActiveReaderReservations(db, id, now) > 0) {
+      throw new DomainError(
+        'Không thể xóa mềm độc giả còn lượt đặt giữ. Hãy xử lý các lượt đặt mượn trước.',
+      );
+    }
+    repository.archive(id, now);
   });
 
   return {

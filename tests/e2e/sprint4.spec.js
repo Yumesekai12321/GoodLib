@@ -106,6 +106,15 @@ test('reader reserves an available book with expiry and librarian confirms it an
   await staffRow.getByRole('link', { name: 'Xác nhận mượn', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: /Xác nhận đặt mượn #\d+/ })).toBeVisible();
+  const barcode = page.getByLabel('Mã vạch bản sách (tùy chọn)');
+  await barcode.fill('UNKNOWN-E2E-BARCODE');
+  await page.getByRole('button', { name: 'Xác nhận cho mượn', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Không tìm thấy bản sách mã UNKNOWN-E2E-BARCODE',
+  );
+  await expect(page.getByRole('alert')).toBeFocused();
+  await expect(barcode).toHaveValue('UNKNOWN-E2E-BARCODE');
+  await barcode.fill('');
   await page.getByRole('button', { name: 'Xác nhận cho mượn', exact: true }).click();
   await expect(page).toHaveURL(/\/reservations\?notice=confirmed/);
   await expect(page.getByRole('status')).toContainText('Đã xác nhận đặt mượn');

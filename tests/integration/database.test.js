@@ -32,7 +32,7 @@ test('DB-01: upgrading an existing Sprint 1 catalog keeps books and archived sto
     migrate(db);
     migrate(db);
     assert.deepEqual(db.prepare(catalog).all(), before);
-    assert.equal(db.prepare('SELECT count(*) FROM schema_migrations').pluck().get(), 8);
+    assert.equal(db.prepare('SELECT count(*) FROM schema_migrations').pluck().get(), 9);
     assert.equal(db.prepare('SELECT author_search FROM books').pluck().get(), 'đỗ an');
     assert.equal(db.prepare('SELECT count(*) FROM book_copies WHERE is_active=0').pluck().get(), 4);
     assert.deepEqual(
@@ -74,7 +74,7 @@ test('DB-01: repeated migration preserves data; closing/reopening DB keeps edite
   service.archive(archived);
   migrate(db);
   migrate(db);
-  assert.equal(db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 8);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 9);
   db.close();
   const reopened = openDatabase(filename);
   try {

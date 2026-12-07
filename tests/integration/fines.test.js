@@ -107,7 +107,7 @@ test('S4-08: returning overdue loan persists fine atomically, previews on confir
   const returned = await http
     .post(`/loans/${id}/return`)
     .type('form')
-    .send({ confirm: 'yes' })
+    .send({ confirm: 'yes', finePreview: '5:10000' })
     .expect(303);
   assert.equal(returned.headers.location, `/loans?notice=returned&loan=${id}`);
 
@@ -122,7 +122,11 @@ test('S4-08: returning overdue loan persists fine atomically, previews on confir
   assert.deepEqual(auditStock(db), []);
 
   // Double return must fail with 409 and leave fine and stock intact.
-  await http.post(`/loans/${id}/return`).type('form').send({ confirm: 'yes' }).expect(409);
+  await http
+    .post(`/loans/${id}/return`)
+    .type('form')
+    .send({ confirm: 'yes', finePreview: '5:10000' })
+    .expect(409);
   assert.equal(loans.get(id).fine_amount, 10000);
   assert.equal(
     db.prepare('SELECT available_quantity FROM books WHERE id = ?').pluck().get(bookId),
@@ -165,3 +169,74 @@ test('S4-08: policy rate change preserves historical fines, updates open estimat
     ['open_loan_fine'],
   );
 });
+
+function finePreviewFrom(page) {
+  const value = page.text.match(/name="finePreview"\s+value="([0-9]+:[0-9]+)"/)?.[1];
+  assert.ok(value, 'Expected return preview in form');
+  return value;
+}
+
+const staleScenarios = [
+  {
+    name: 'daily rate changes',
+    initial: '2026-12-07T08:00:00Z',
+    expectedOld: '3:6000',
+    expectedNew: '3:12000',
+    change: ({ db, clock }) => policyService(db, { clock }).update({ fine_per_day: 4000 }),
+    newAmount: 12000,
+  },
+  {
+    name: 'midnight in Vietnam makes the loan overdue',
+    initial: '2026-12-04T16:59:59Z',
+    expectedOld: '0:0',
+    expectedNew: '1:2000',
+    change: ({ setClock }) => setClock('2026-12-04T17:00:00Z'),
+    newAmount: 2000,
+  },
+];
+
+for (const scenario of staleScenarios) {
+  test('GL-16: will not record a return if the ' + scenario.name + ' after preview', async (t) => {
+    const { db, bookId, readerId } = fixture(t);
+    let instant = new Date('2026-11-20T08:00:00Z');
+    const clock = () => instant;
+    const loans = loanService(db, { clock });
+    const { id } = loans.borrow({ readerId, bookId });
+    instant = new Date(scenario.initial);
+    const http = request(createApp(db, { auth: false, clock }));
+    const url = '/loans/' + id + '/return';
+    const post = (finePreview) => http.post(url).type('form').send({ confirm: 'yes', finePreview });
+    const initialPreview = finePreviewFrom(await http.get(url).expect(200));
+    assert.equal(initialPreview, scenario.expectedOld);
+    await http.post(url).type('form').send({ confirm: 'yes' }).expect(422);
+
+    scenario.change({
+      db,
+      clock,
+      setClock: (value) => {
+        instant = new Date(value);
+      },
+    });
+    const refreshed = await post(initialPreview).expect(409);
+    assert.match(refreshed.text, /Vui lòng kiểm tra lại và xác nhận trả sách/);
+    assert.ok(refreshed.text.includes(formatVnd(scenario.newAmount)));
+    assert.equal(finePreviewFrom(refreshed), scenario.expectedNew);
+    assert.equal(loans.get(id).returned_on, null);
+    assert.equal(loans.get(id).fine_amount, 0);
+    assert.equal(
+      db.prepare('SELECT available_quantity FROM books WHERE id=?').pluck().get(bookId),
+      3,
+    );
+    assert.equal(
+      db.prepare("SELECT count(*) FROM loan_events WHERE event_type='RETURN'").pluck().get(),
+      0,
+    );
+
+    await post(finePreviewFrom(refreshed)).expect(303);
+    assert.equal(loans.get(id).fine_amount, scenario.newAmount);
+    assert.equal(
+      db.prepare('SELECT available_quantity FROM books WHERE id=?').pluck().get(bookId),
+      4,
+    );
+  });
+}

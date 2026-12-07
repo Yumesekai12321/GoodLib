@@ -7,7 +7,7 @@
   <p>Thời điểm đặt: <time datetime="<%= reservation.requested_at %>"><%= formatLibraryDateTime(reservation.requested_at) %></time></p>
   <p>Hết hạn giữ sách: <time datetime="<%= reservation.expires_at %>"><%= formatLibraryDateTime(reservation.expires_at) %></time></p>
   <% if (error) { %>
-    <div class="alert alert-error" role="alert" tabindex="-1" data-error-summary><%= error %></div>
+    <div class="alert alert-error" id="reservation-confirm-error" role="alert" tabindex="-1" data-error-summary><%= error %></div>
   <% } %>
   <% if (reservation.status !== 'PENDING') { %>
     <p>Yêu cầu này hiện ở trạng thái: <strong><%= reservation.status %></strong>.</p>
@@ -17,8 +17,8 @@
       <input type="hidden" name="confirm" value="yes" />
       <div class="field">
         <label for="reservation-copy-code">Mã vạch bản sách (tùy chọn)</label>
-        <input id="reservation-copy-code" name="copyCode" value="<%= values.copyCode ?? '' %>" maxlength="32" autocomplete="off" />
-        <small class="field-help">Để trống nếu hệ thống tự chọn một bản còn rảnh của đầu sách này.</small>
+        <input id="reservation-copy-code" name="copyCode" value="<%= values.copyCode ?? '' %>" maxlength="32" autocomplete="off" aria-describedby="reservation-copy-help<%= copyError ? ' reservation-confirm-error' : '' %>"<% if (copyError) { %> aria-invalid="true"<% } %> />
+        <small class="field-help" id="reservation-copy-help">Để trống nếu hệ thống tự chọn một bản còn rảnh của đầu sách này.</small>
       </div>
       <div class="form-actions">
         <a class="button button-secondary" href="/reservations">Hủy</a>

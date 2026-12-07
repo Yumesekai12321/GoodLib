@@ -12,7 +12,9 @@ try {
       `Stock audit failed: ${JSON.stringify(audit.errors)}. Run npm run db:audit; no data was repaired.`,
     );
   if (audit.warnings.length)
-    console.warn('Existing readers exceed the current checkout limit. Returns remain available.');
+    console.warn(
+      `Stock audit warnings: ${JSON.stringify(audit.warnings)}. Check outstanding loans and holds.`,
+    );
   const host = process.env.HOST || '127.0.0.1';
   const port = Number(process.env.PORT || 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535)

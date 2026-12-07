@@ -1,4 +1,6 @@
-export function searchActiveBooks(db, query, isbn, page, pageSize = 10) {
+import { borrowableBookQuantitySql } from './reservationRepository.js';
+
+export function searchActiveBooks(db, query, isbn, page, now, pageSize = 10) {
   // instr treats % and _ literally. Vietnamese case folding happens in application code.
   const isbnMatch =
     isbn.length === 13
@@ -12,7 +14,10 @@ export function searchActiveBooks(db, query, isbn, page, pageSize = 10) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.min(page, pages);
   const books = db
-    .prepare(`SELECT * FROM books WHERE ${where} ORDER BY id DESC LIMIT @limit OFFSET @offset`)
-    .all({ q: query, isbn, limit: pageSize, offset: (currentPage - 1) * pageSize });
+    .prepare(
+      `SELECT books.*, ${borrowableBookQuantitySql} AS borrowable_quantity
+      FROM books WHERE ${where} ORDER BY id DESC LIMIT @limit OFFSET @offset`,
+    )
+    .all({ q: query, isbn, now, limit: pageSize, offset: (currentPage - 1) * pageSize });
   return { books, pagination: { page: currentPage, pages, total, pageSize } };
 }

@@ -3,7 +3,6 @@
   <div>
     <p class="eyebrow">BÁO CÁO / TỔNG QUAN</p>
     <h1><%= pageTitle %></h1>
-    <p class="subtitle">Số liệu tổng hợp tại ngày <time datetime="<%= today %>"><%= today %></time> · Quy định hiện hành: tối đa <%= policy.max_open_loans %> bản, <%= policy.loan_days %> ngày, phạt <%= formatVnd(policy.fine_per_day) %>/ngày.</p>
   </div>
   <a class="button button-secondary" href="/loans/overdue">Xem danh sách quá hạn</a>
 </section>
@@ -35,18 +34,15 @@
     <span class="stat-meta">Đã gia hạn: <%= overview.renewed_loans %> lượt</span>
   </article>
   <article class="stat-card">
-    <span class="stat-label">Tiền phạt đã thu</span>
-    <strong class="stat-value"><%= formatVnd(overview.collected_fine_total) %></strong>
-    <span class="stat-meta">Tạm tính chưa thu: <%= formatVnd(overview.estimated_overdue_fine_total) %></span>
+    <span class="stat-label">Tiền phạt đã ghi nhận</span>
+    <strong class="stat-value"><%= formatVnd(overview.recorded_fine_total) %></strong>
+    <span class="stat-meta">Tạm tính cho lượt chưa trả: <%= formatVnd(overview.estimated_overdue_fine_total) %></span>
   </article>
 </section>
 
 <section class="catalog stats-chart-panel" aria-labelledby="chart-heading">
   <div class="catalog-toolbar">
-    <div>
-      <h2 id="chart-heading">Phân bố trạng thái lượt mượn</h2>
-      <p>Biểu đồ so sánh số lượng lượt mượn đang mở, quá hạn và đã trả.</p>
-    </div>
+    <h2 id="chart-heading">Phân bố trạng thái lượt mượn</h2>
   </div>
   <div class="chart-wrap">
     <svg class="stats-chart" viewBox="0 0 600 196" role="img" aria-label="Biểu đồ trạng thái lượt mượn">
@@ -65,10 +61,7 @@
 <div class="stats-panels">
   <section class="catalog" aria-labelledby="top-books-heading">
     <div class="catalog-toolbar">
-      <div>
-        <h2 id="top-books-heading">Đầu sách được mượn nhiều</h2>
-        <p>Top 5 đầu sách có tổng lượt mượn cao nhất.</p>
-      </div>
+      <h2 id="top-books-heading">Đầu sách được mượn nhiều</h2>
     </div>
     <% if (!topBooks.length) { %>
       <div class="empty-state"><p>Chưa có dữ liệu lượt mượn.</p></div>
@@ -94,10 +87,7 @@
 
   <section class="catalog" aria-labelledby="categories-heading">
     <div class="catalog-toolbar">
-      <div>
-        <h2 id="categories-heading">Phân bổ theo thể loại</h2>
-        <p>Tổng hợp các đầu sách đang hoạt động.</p>
-      </div>
+      <h2 id="categories-heading">Phân bổ theo thể loại</h2>
     </div>
     <% if (!categories.length) { %>
       <div class="empty-state"><p>Chưa có đầu sách đang hoạt động.</p></div>
@@ -125,10 +115,7 @@
 
 <section class="catalog stats-overdue-panel" aria-labelledby="overdue-summary-heading">
   <div class="catalog-toolbar">
-    <div>
-      <h2 id="overdue-summary-heading">Lượt quá hạn cần xử lý</h2>
-      <p>Tối đa 5 lượt có số ngày trễ cao nhất tính đến <%= today %>.</p>
-    </div>
+    <h2 id="overdue-summary-heading">Lượt quá hạn cần xử lý</h2>
     <a href="/loans/overdue">Tất cả quá hạn</a>
   </div>
   <% if (!overdueLoans.length) { %>

@@ -136,7 +136,29 @@ test('HQK-RSV-01: reader reserves from catalog, views expiry and cancels, while 
   // Reader 2 cannot reserve RSV02 while Reader 1 holds the only copy, nor cancel Reader 1's request.
   const reader2 = await loginAgent(app, 'reader2', 'Goodlib-reserve-password-1!');
   const csrfR2 = csrfFrom((await reader2.get('/catalog').expect(200)).text);
-  await reader2.post(`/catalog/${b2}/reserve`).type('form').send({ _csrf: csrfR2 }).expect(409);
+  for (let i = 0; i < 10; i++) {
+    books.create({
+      code: 'FILTER' + i,
+      title: 'Nhà sách thử nghiệm ' + i,
+      author: '',
+      category: '',
+      published_year: 2025,
+      total_quantity: 1,
+    });
+  }
+  const conflict = await reader2
+    .post('/catalog/' + b2 + '/reserve')
+    .query({ q: 'Nhà', page: 2 })
+    .type('form')
+    .send({ _csrf: csrfR2 })
+    .expect(409);
+  assert.match(conflict.text, /name="q" value="Nhà"/);
+  assert.match(conflict.text, /Trang 2 \/ 2/);
+  assert.match(conflict.text, /Đã giữ hết/);
+  assert.match(conflict.text, /class="quantity">1<\/span>/);
+  assert.match(conflict.text, /class="quantity available">0<\/span>/);
+  assert.doesNotMatch(conflict.text, /aria-label="Đặt mượn RSV02"/);
+  assert.match(conflict.text, /href="\/catalog" aria-current="page"/);
   await reader2
     .post(`/my-reservations/${rsv2Id}/cancel`)
     .type('form')
@@ -158,6 +180,11 @@ test('HQK-RSV-01: reader reserves from catalog, views expiry and cancels, while 
     .pluck()
     .get(b1);
   const librarian = await loginAgent(app, 'librarian1', 'Goodlib-reserve-password-1!');
+  const borrowForm = await librarian.get('/loans/new').expect(200);
+  assert.match(
+    borrowForm.text,
+    /<option value="\d+" disabled>RSV02 · Nhà giả kim \(đã giữ hết\)<\/option>/,
+  );
   const confirmPage = await librarian.get(`/reservations/${rsv1Id}/confirm`).expect(200);
   const copyCode = db
     .prepare('SELECT code FROM book_copies WHERE book_id = ? ORDER BY id LIMIT 1')
@@ -210,8 +237,12 @@ test('HQK-RSV-02: expired reservations automatically transition to EXPIRED, cann
   // Reader 2 is blocked while hold is active.
   assert.throws(() => reservations.reserve({ readerId: r2, bookId: b1 }), { status: 409 });
 
-  // Advance past 4 hours -> auto-expired; confirm is rejected with 409; Reader 2 can now reserve!
-  setClock(new Date('2026-12-01T06:00:01Z'));
+  const timedBooks = bookService(db, { clock });
+  assert.equal(timedBooks.list('EXP01', 1).books[0].borrowable_quantity, 0);
+
+  // At the exact expiry time, the slot is already available again.
+  setClock(new Date('2026-12-01T06:00:00Z'));
+  assert.equal(timedBooks.list('EXP01', 1).books[0].borrowable_quantity, 1);
   await provisionUser(db, {
     username: 'librarian1',
     password: 'Goodlib-reserve-password-1!',

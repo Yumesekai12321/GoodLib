@@ -125,7 +125,7 @@ test('S4-01: statistics dashboard computes accurate metrics, fines, rankings and
   const returnedLate = loans.borrow({ readerId: r1, bookId: b1 });
   loans.borrow({ readerId: r1, bookId: b1 }); // open overdue (due 2026-11-24)
 
-  // Return 5 days late on 2026-11-29 -> 10,000 VND collected.
+  // Return 5 days late on 2026-11-29 -> 10,000 VND recorded.
   instant = new Date('2026-11-29T05:00:00Z');
   loans.returnLoan({ loanId: returnedLate.id });
 
@@ -144,7 +144,7 @@ test('S4-01: statistics dashboard computes accurate metrics, fines, rankings and
   assert.equal(dashboard.overview.returned_loans, 1);
   assert.equal(dashboard.overview.overdue_loans, 1);
   assert.equal(dashboard.overview.returned_late_loans, 1);
-  assert.equal(dashboard.overview.collected_fine_total, 10000);
+  assert.equal(dashboard.overview.recorded_fine_total, 10000);
   assert.equal(dashboard.overview.estimated_overdue_fine_total, 10000);
   assert.equal(dashboard.topBooks[0].code, 'ST01');
   assert.equal(dashboard.topBooks[0].loan_count, 2);
@@ -155,6 +155,8 @@ test('S4-01: statistics dashboard computes accurate metrics, fines, rankings and
   const http = request(createApp(db, { auth: false, clock: () => instant }));
   const html = (await http.get('/statistics').expect(200)).text;
   assert.match(html, /Thống kê/);
+  assert.match(html, /Tiền phạt đã ghi nhận/);
+  assert.doesNotMatch(html, /Tiền phạt đã thu/);
   assert.match(html, /10\.000 ₫/);
   assert.match(html, /<svg class="stats-chart"/);
   assert.doesNotMatch(html, /\sstyle="/);

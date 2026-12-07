@@ -9,38 +9,50 @@
     <script src="/js/forms.js" defer></script>
   </head>
   <body>
+    <% const path = typeof currentPath === 'string' ? currentPath : ''; %>
+    <% const user = typeof currentUser === 'undefined' ? null : currentUser; %>
+    <% const reader = user?.role === 'READER'; %>
+    <% const showNavigation = path !== '/login' || user; %>
+    <% const roleLabel = { ADMIN: 'Quản trị viên', LIBRARIAN: 'Thủ thư', READER: 'Độc giả' }[user?.role]; %>
     <a class="skip-link" href="#main">Đến nội dung chính</a>
     <header class="app-header">
       <div class="header-inner">
-        <% const path = typeof currentPath === 'string' ? currentPath : ''; %>
-        <% const user = typeof currentUser === 'undefined' ? null : currentUser; %>
-        <% const reader = user?.role === 'READER'; %>
         <a class="brand" href="<%= reader ? '/catalog' : '/books' %>"><span class="brand-mark" aria-hidden="true">G</span>GoodLib<span class="brand-dot">.</span></a>
+        <% if (user) { %>
+          <span class="account-role"><%= roleLabel %></span>
+          <form class="logout-form" action="/logout" method="post">
+            <%- include('csrf') %>
+            <button type="submit" class="button button-secondary button-sm">Đăng xuất</button>
+          </form>
+        <% } %>
+      </div>
+    </header>
+    <div class="app-shell<%= showNavigation ? ' with-navigation' : '' %>">
+      <% if (showNavigation) { %>
+      <aside class="workspace-rail">
         <% if (reader) { %>
           <nav class="main-nav" aria-label="Điều hướng chính">
-            <a href="/catalog" <% if (path === '/catalog') { %>aria-current="page"<% } %>>Danh mục sách</a>
+            <span class="nav-label" aria-hidden="true">Thư viện</span>
+            <a href="/catalog" <% if (path === '/catalog' || path.startsWith('/catalog/')) { %>aria-current="page"<% } %>>Danh mục sách</a>
             <a href="/my-reservations" <% if (path.startsWith('/my-reservations')) { %>aria-current="page"<% } %>>Đặt mượn của tôi</a>
             <a href="/my-loans" <% if (path === '/my-loans') { %>aria-current="page"<% } %>>Lịch sử mượn của tôi</a>
           </nav>
-        <% } else if (path !== '/login' || user) { %>
+        <% } else { %>
           <nav class="main-nav" aria-label="Điều hướng chính">
+            <span class="nav-label" aria-hidden="true">Danh mục</span>
             <a href="/books" <% if (path.startsWith('/books')) { %>aria-current="page"<% } %>>Danh mục sách</a>
             <a href="/readers" <% if (path.startsWith('/readers')) { %>aria-current="page"<% } %>>Độc giả</a>
+            <span class="nav-label" aria-hidden="true">Lưu thông</span>
             <a href="/loans" <% if (path.startsWith('/loans') && path !== '/loans/overdue') { %>aria-current="page"<% } %>>Mượn trả</a>
             <a href="/loans/overdue" <% if (path === '/loans/overdue') { %>aria-current="page"<% } %>>Quá hạn</a>
             <a href="/reservations" <% if (path.startsWith('/reservations')) { %>aria-current="page"<% } %>>Đặt mượn</a>
+            <span class="nav-label" aria-hidden="true">Quản lý</span>
             <a href="/statistics" <% if (path.startsWith('/statistics')) { %>aria-current="page"<% } %>>Thống kê</a>
             <% if (user?.role === 'ADMIN') { %>
               <a href="/settings" <% if (path.startsWith('/settings')) { %>aria-current="page"<% } %>>Quy định</a>
             <% } %>
           </nav>
         <% } %>
-        <% if (user) { %>
-          <form class="logout-form" action="/logout" method="post">
-            <%- include('csrf') %>
-            <button type="submit" class="button button-secondary">Đăng xuất</button>
-          </form>
-        <% } %>
-      </div>
-    </header>
-    <main id="main" class="container">
+      </aside>
+      <% } %>
+      <main id="main" class="container" tabindex="-1">

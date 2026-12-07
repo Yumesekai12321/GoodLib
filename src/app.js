@@ -53,9 +53,9 @@ export function createApp(
     app.use('/settings', settingsRoutes(db, { clock }));
   }
   app.get('/', (req, res) => res.redirect('/books'));
-  app.use('/books', bookRoutes(db));
+  app.use('/books', bookRoutes(db, { clock }));
   app.get('/readers/:id/loans', readerHistory(db, { clock }));
-  app.use('/readers', readerRoutes(db));
+  app.use('/readers', readerRoutes(db, { clock }));
   app.use('/loans', loanRoutes(db, { clock }));
   app.use('/reservations', reservationRoutes(db, { clock }));
   app.use('/statistics', statisticsRoutes(db, { clock }));

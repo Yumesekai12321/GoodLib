@@ -14,13 +14,14 @@ export function bookCopyController(service) {
     return result.data;
   }
 
-  function form(res, book, id, values, errors = {}, status = 200) {
+  function form(res, book, id, values, errors = {}, status = 200, locked = false) {
     return res.status(status).render('books/copy-form', {
       pageTitle: id ? 'Sửa cuốn sách' : 'Thêm cuốn sách',
       book,
       id,
       values,
       errors,
+      locked,
     });
   }
 
@@ -69,7 +70,7 @@ export function bookCopyController(service) {
     edit(req, res) {
       const id = parseId(req.params.copyId);
       const { book, copy } = service.getCopy(parseId(req.params.id), id);
-      return form(res, book, id, copy);
+      return form(res, book, id, copy, {}, 200, Boolean(copy.on_loan));
     },
     update(req, res) {
       return save(req, res, parseId(req.params.copyId));

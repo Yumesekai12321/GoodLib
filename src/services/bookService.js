@@ -7,7 +7,7 @@ import { createBook } from './createBook.js';
 import { updateBook } from './updateBook.js';
 import { archiveBook } from './archiveBook.js';
 
-export function bookService(db) {
+export function bookService(db, { clock = () => new Date() } = {}) {
   const repository = bookRepository(db);
   const copies = bookCopyRepository(db);
   return {
@@ -17,9 +17,15 @@ export function bookService(db) {
       return book;
     },
     list: (query, page) =>
-      searchActiveBooks(db, normalizeSearch(query), normalizeIsbn(query), page),
+      searchActiveBooks(
+        db,
+        normalizeSearch(query),
+        normalizeIsbn(query),
+        page,
+        clock().toISOString(),
+      ),
     create: (values) => createBook(db, repository, copies, values),
-    update: (id, values) => updateBook(db, repository, copies, id, values),
-    archive: (id) => archiveBook(db, repository, copies, id),
+    update: (id, values, version) => updateBook(db, repository, copies, id, values, clock, version),
+    archive: (id) => archiveBook(db, repository, copies, id, clock),
   };
 }

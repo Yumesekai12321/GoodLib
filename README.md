@@ -79,9 +79,11 @@ cần đánh giá lại cấu hình này và kiểm tra cài mới.
 - Mã/tên bắt buộc. Mã được trim, chuyển chữ hoa, dùng 1–32 ký tự `A–Z`, `0–9`, `_`, `-`.
   Mã duy nhất kể cả bản ghi đã xóa mềm. Tác giả/thể loại/năm có thể để trống.
 - Năm nếu có là số nguyên 0–9999. Từ **Bản sách**, nhân viên có thể tạo,
-  đổi mã và lưu trữ từng bản. Có thể chỉnh tổng tới 100.000 bản mỗi đầu sách.
+  đổi mã và lưu trữ từng bản. Chỉ đổi mã vạch khi bản sách không có lượt mượn đang mở. Có thể chỉnh tổng tới 100.000 bản mỗi đầu sách.
 - **Số còn = tổng số bản đang hoạt động − số bản chưa trả**. Server từ chối
-  trường `available_quantity` từ form. Chỉ lưu trữ bản đang rảnh.
+  trường `available_quantity` từ form. **Số bản có thể mượn = số còn − số lượt đặt giữ còn hiệu lực**.
+  Chỉ giảm tồn hoặc lưu trữ bản rảnh nếu số bản còn lại đủ cho các lượt giữ.
+  Đầu sách và độc giả còn lượt giữ không thể được lưu trữ cho đến khi lượt giữ kết thúc.
 - Tìm chứa từ khóa theo **mã, tên, tác giả hoặc ISBN**. ISBN bỏ dấu gạch nối
   và khoảng trắng. Tên và tác giả không phân biệt hoa/thường tiếng Việt.
   Chuẩn hóa NFC, giữ dấu; `%` và `_` được tìm như ký tự thường.
@@ -89,20 +91,21 @@ cần đánh giá lại cấu hình này và kiểm tra cài mới.
   Chặn xóa mềm sách và độc giả khi còn lượt chưa trả. Các lượt đã trả vẫn xem
   được trong lịch sử, kể cả khi sách hoặc độc giả đã ẩn.
 - Độc giả tìm theo mã hoặc họ tên, giữ dấu tiếng Việt. Một phiếu có thể gồm
-  nhiều bản. Mỗi độc giả được giữ tối đa 5 bản chưa trả trên tất cả các phiếu.
-  Hạn bằng ngày mượn cộng 14 ngày lịch. Người đang có lượt quá hạn phải trả
+  nhiều bản. Hạn mức mặc định là 5 bản, tính chung các bản chưa trả và lượt đặt giữ còn hiệu lực.
+  Hạn mượn mặc định là 14 ngày lịch. Người đang có lượt quá hạn phải trả
   sách trước khi mượn thêm.
 - Phiếu, từng lượt mượn, số còn và nhật ký được ghi trong cùng giao dịch.
   Cả phiếu bị từ chối nếu một bản không hợp lệ. Trả giải phóng đúng bản một
   lần. Gia hạn một lần, thêm 14 ngày từ hạn hiện tại, cho lượt
   chưa trả và còn trong hạn. Đến hạn hôm nay vẫn được gia hạn.
+- Nếu dữ liệu đầu sách hoặc hạn trả đã đổi trong khi mở biểu mẫu, hệ thống hiện dữ liệu mới để xác nhận lại. Gửi lại cùng một lần mượn thủ công sẽ mở phiếu đã lập.
 - ADMIN và LIBRARIAN được thao tác danh mục, độc giả, mượn/trả, xử lý yêu cầu đặt mượn (`/reservations`) và xem **Thống kê** (`/statistics`). READER có
   danh mục tra cứu, đặt mượn (`/my-reservations`) và lịch sử mượn riêng. Phiên lưu trong SQLite. Yêu cầu thay
   đổi dữ liệu cần token CSRF.
-- **Đặt mượn sách (`/catalog`, `/my-reservations`, `/reservations`)**: Bạn đọc đặt giữ sách đang còn khả dụng từ danh mục; mỗi yêu cầu có hạn giữ cấu hình được (`reservation_hold_hours`, mặc định 24 giờ). Thủ thư hoặc Quản trị viên có thể xác nhận cho mượn bất kỳ lúc nào trước khi hết hạn (tùy chọn quét mã vạch bản sách hoặc tự chọn bản rảnh) để lập phiếu mượn nguyên tử, hoặc từ chối. Yêu cầu quá hạn tự động chuyển sang `EXPIRED` và giải phóng hạn mức.
+- **Đặt mượn sách (`/catalog`, `/my-reservations`, `/reservations`)**: Bạn đọc đặt giữ sách đang còn khả dụng từ danh mục; mỗi yêu cầu có hạn giữ cấu hình được (`reservation_hold_hours`, mặc định 24 giờ). Thủ thư hoặc Quản trị viên có thể xác nhận cho mượn bất kỳ lúc nào trước khi hết hạn (tùy chọn quét mã vạch bản sách hoặc tự chọn bản rảnh), hoặc từ chối. Khi xác nhận, hệ thống chuyển đúng một lượt giữ thành một lượt mượn trong cùng giao dịch, kể cả khi hạn mức đã giảm, miễn là vẫn đáp ứng các điều kiện mượn khác. Lượt giữ bị hủy, từ chối hoặc hết hạn sẽ giải phóng một chỗ trong hạn mức và một bản có thể mượn.
 - **Quy định mượn trả (`/settings`, chỉ `ADMIN`)**: Quản trị viên cấu hình số bản mượn tối đa (1–50, mặc định 5), số ngày mượn mặc định (1–365, mặc định 14), số lần gia hạn tối đa (0–10, mặc định 1), số ngày cộng thêm khi gia hạn (1–365, mặc định 14), đơn giá phạt quá hạn mỗi ngày (0–1.000.000 VNĐ, mặc định 2.000 VNĐ), mức trần phạt mỗi lượt (0–10.000.000 VNĐ, 0 = không giới hạn, mặc định 200.000 VNĐ) và thời gian giữ đặt mượn (1–168 giờ, mặc định 24 giờ).
-- **Tính tiền phạt quá hạn**: Lượt đang mở quá hạn hiển thị tiền phạt tạm tính theo quy định hiện hành. Khi trả sách quá hạn, hệ thống xem trước số ngày trễ và chốt `overdue_days`, `fine_amount`, `fine_rate_applied` trong cùng giao dịch hoàn kho; thay đổi quy định sau đó không làm sai lệch tiền phạt đã chốt của lượt lịch sử.
-- **Thống kê cơ bản (`/statistics`)**: Tổng hợp chỉ số đầu sách, bản sách, độc giả, lượt mượn/quá hạn, đặt mượn đang chờ, tiền phạt đã thu và tạm tính; biểu đồ SVG phân bố trạng thái lượt mượn, top đầu sách mượn nhiều, phân bổ theo thể loại và lượt quá hạn cần xử lý.
+- **Tính tiền phạt quá hạn**: Lượt đang mở quá hạn hiển thị tiền phạt tạm tính theo quy định hiện hành. Khi trả sách quá hạn, hệ thống xem trước số ngày trễ và chốt `overdue_days`, `fine_amount`, `fine_rate_applied` trong cùng giao dịch hoàn kho; nếu số ngày trễ hoặc số tiền khác lúc xem trước, thủ thư phải xác nhận lại. Thay đổi quy định sau khi trả không làm lệch tiền phạt đã ghi nhận. Thống kê phân loại trả trễ theo ngày trả và hạn trả, kể cả dữ liệu cũ chưa có trường phạt.
+- **Thống kê cơ bản (`/statistics`)**: Tổng hợp chỉ số đầu sách, bản sách, độc giả, lượt mượn/quá hạn, đặt mượn đang chờ, tiền phạt đã ghi nhận và tạm tính; biểu đồ SVG phân bố trạng thái lượt mượn, top đầu sách mượn nhiều, phân bổ theo thể loại và lượt quá hạn cần xử lý.
 
 ## Cấu hình
 
@@ -138,7 +141,10 @@ npm run test:search-performance
 ```
 
 `db:audit` đọc tồn kho, liên kết và nhật ký, trả exit code 1 khi có bất nhất
-dữ liệu. Lượt mở vượt mốc 5 còn lại từ dữ liệu cũ xuất hiện trong `warnings`.
+dữ liệu. `warnings` ghi độc giả có lượt mở vượt hạn mức hiện hành, đầu sách
+không đủ số bản để đáp ứng các lượt giữ hoặc lượt giữ gắn với sách hay độc
+giả đã lưu trữ. Với các lượt giữ cũ bị ảnh hưởng, đối chiếu mã trong
+`warnings` và xử lý bằng màn hình Đặt mượn. Lệnh audit chỉ đọc dữ liệu.
 Các test khác tự dùng DB tạm, tách khỏi `data/goodlib.db`.
 Smoke chạy tiến trình thật, đăng nhập, thêm/sửa/xóa mềm và xác minh phiên cùng
 dữ liệu qua lần mở lại. `test:acceptance` chạy 12 bước hồi quy danh mục trên DB tạm: cấu hình từ `.env.example`,
@@ -216,8 +222,8 @@ khoản Thủ thư, Quản trị theo mục [Cài và chạy](#cài-và-chạy).
 2. Đăng nhập bằng tài khoản **Quản trị viên** (`ADMIN`): mở **Quy định** (`/settings`), cập nhật tiền phạt mỗi ngày hoặc hạn mức mượn/gia hạn, nhấn **Lưu quy định** và tải lại trang để kiểm tra cấu hình đã lưu cùng người cập nhật.
 3. Đăng nhập bằng tài khoản **Bạn đọc** (`READER`): tại **Danh mục sách** (`/catalog`), nhấn **Đặt mượn** một đầu sách còn bản khả dụng; kiểm tra màn hình **Đặt mượn của tôi** (`/my-reservations`) hiển thị trạng thái **Chờ xác nhận** kèm mốc hết hạn. Sau đó dùng tài khoản **Thủ thư** mở **Đặt mượn** (`/reservations`) để **Xác nhận mượn** bất kỳ lúc nào trước hạn (hoặc **Từ chối**) và kiểm tra lượt mượn/phiếu mượn vừa tạo.
 4. Mở **Quá hạn** (`/loans/overdue`), chọn **Trả sách** cho một lượt quá hạn để xem bảng tạm tính số ngày trễ và tiền phạt theo đơn giá hiện hành, xác nhận trả và đối chiếu thông báo đã chốt tiền phạt cùng hoàn kho.
-5. Mở **Thống kê** (`/statistics`) để kiểm tra các thẻ chỉ số tổng hợp, đặt mượn chờ xác nhận, tiền phạt đã thu/tạm tính, biểu đồ trạng thái lượt mượn, top đầu sách, phân bổ thể loại và danh sách lượt quá hạn cần xử lý.
-6. Chạy `npx playwright test tests/e2e/sprint4.spec.js` để tái hiện đầy đủ luồng phân quyền, cấu hình quy định, đặt mượn/xác nhận, thu phạt quá hạn và giao diện di động cho Sprint 4.
+5. Mở **Thống kê** (`/statistics`) để kiểm tra các thẻ chỉ số tổng hợp, đặt mượn chờ xác nhận, tiền phạt đã ghi nhận/tạm tính, biểu đồ trạng thái lượt mượn, top đầu sách, phân bổ thể loại và danh sách lượt quá hạn cần xử lý.
+6. Chạy `npx playwright test tests/e2e/sprint4.spec.js` để tái hiện đầy đủ luồng phân quyền, cấu hình quy định, đặt mượn/xác nhận, ghi nhận phạt quá hạn và giao diện di động cho Sprint 4.
 
 ### Nâng cấp và bàn giao
 

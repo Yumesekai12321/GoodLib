@@ -30,8 +30,8 @@ export function statisticsRepository(db) {
             COUNT(*) FILTER (WHERE returned_on IS NOT NULL) AS returned_loans,
             COUNT(*) FILTER (WHERE returned_on IS NULL AND due_on < @today) AS overdue_loans,
             COUNT(*) FILTER (WHERE renew_count > 0) AS renewed_loans,
-            COUNT(*) FILTER (WHERE returned_on IS NOT NULL AND overdue_days > 0) AS returned_late_loans,
-            COALESCE(SUM(fine_amount) FILTER (WHERE returned_on IS NOT NULL), 0) AS collected_fine_total
+            COUNT(*) FILTER (WHERE returned_on > due_on) AS returned_late_loans,
+            COALESCE(SUM(fine_amount) FILTER (WHERE returned_on IS NOT NULL), 0) AS recorded_fine_total
           FROM loans`,
         )
         .get({ today });

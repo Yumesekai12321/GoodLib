@@ -3,7 +3,6 @@
   <div>
     <p class="eyebrow">QUẢN TRỊ / CẤU HÌNH</p>
     <h1><%= pageTitle %></h1>
-    <p class="subtitle">Quản trị viên thiết lập hạn mức mượn, gia hạn và đơn giá phạt quá hạn.</p>
   </div>
 </section>
 <%- include('../partials/flash') %>
@@ -17,7 +16,6 @@
   <%- include('../partials/csrf') %>
   <div class="form-section-heading">
     <h2>Thông số lưu thông</h2>
-    <p><span aria-hidden="true">*</span> Áp dụng ngay cho lượt mượn, gia hạn và trả sách tiếp theo</p>
   </div>
   <div class="form-grid">
     <%- include('../partials/formField', { name: 'max_open_loans', label: 'Số bản mượn tối đa mỗi độc giả', type: 'number', required: true, wide: false, minValue: 1, maxValue: 50, help: 'Số nguyên từ 1 đến 50 bản chưa trả cùng lúc.' }) %>
@@ -29,8 +27,8 @@
     <%- include('../partials/formField', { name: 'reservation_hold_hours', label: 'Thời gian giữ đặt mượn (giờ)', type: 'number', required: true, wide: false, minValue: 1, maxValue: 168, help: 'Số nguyên từ 1 đến 168 giờ (mặc định 24 giờ). Quá hạn yêu cầu tự động hết hiệu lực.' }) %>
   </div>
   <aside class="stock-note">
-    <strong>Ghi nhận lịch sử</strong>
-    <p>Tiền phạt của các lượt đã trả trước đây giữ nguyên giá trị đã chốt tại thời điểm trả sách.</p>
+    <strong>Hiệu lực của quy định</strong>
+    <p>Áp dụng cho thao tác mượn, gia hạn và trả sách tiếp theo. Tiền phạt đã ghi nhận vẫn theo số đã chốt khi trả sách.</p>
     <% if (policy.updated_at) { %>
       <p>Cập nhật gần nhất: <time datetime="<%= policy.updated_at %>"><%= policy.updated_at %></time><% if (policy.updated_by_username) { %> · bởi <strong><%= policy.updated_by_username %></strong><% } %></p>
     <% } %>

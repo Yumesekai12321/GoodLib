@@ -1,11 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import { DomainError } from '../utils/errors.js';
 import { formatVnd } from '../utils/fine.js';
 import { idSchema } from '../validators/bookSchemas.js';
 import {
   borrowSchema,
   createBatchBorrowSchema,
-  loanConfirmationSchema,
   loanListSchema,
+  operationIdSchema,
+  renewalConfirmationSchema,
+  returnConfirmationSchema,
   scanBorrowSchema,
   scanReturnSchema,
 } from '../validators/loanSchemas.js';
@@ -15,6 +18,8 @@ function createLabels(maxCopies) {
     readerId: 'Vui lòng chọn độc giả hợp lệ.',
     bookId: 'Vui lòng chọn sách hợp lệ.',
     readerCode: 'Mã thẻ gồm 1–32 chữ A–Z, số, dấu _ hoặc -.',
+    checkoutPreview: 'Hãy kiểm tra ngày mượn và hạn trả dự kiến trước khi xác nhận lại.',
+    operationId: 'Hãy mở biểu mẫu mượn mới trước khi xác nhận.',
     copyCode: 'Mã vạch gồm 1–32 chữ A–Z, số, dấu _ hoặc -.',
     copyCodes: `Nhập từ 1 đến ${maxCopies} mã vạch hợp lệ, mỗi mã một dòng.`,
     _form: 'Biểu mẫu chứa trường không được phép.',
@@ -34,10 +39,14 @@ function parseId(value, message) {
 function borrowErrors(error, labels) {
   const errors = {};
   for (const {
-    path: [field],
+    path: [field, index],
   } of error.issues) {
     const key = Object.hasOwn(labels, field) ? field : '_form';
-    errors[key] = labels[key];
+    const formField = ['checkoutPreview', 'operationId'].includes(key) ? '_form' : key;
+    errors[formField] ??=
+      key === 'copyCodes' && Number.isInteger(index)
+        ? 'Mã vạch thứ ' + (index + 1) + ' không hợp lệ. Dùng 1–32 chữ A–Z, số, dấu _ hoặc -.'
+        : labels[key];
   }
   return errors;
 }
@@ -45,6 +54,14 @@ function borrowErrors(error, labels) {
 export function loanController(service) {
   function labelsForPolicy() {
     return createLabels(service.policy().max_open_loans);
+  }
+
+  function borrowError(error) {
+    const field = error.field;
+    const key = ['readerId', 'bookId', 'readerCode', 'copyCode', 'copyCodes'].includes(field)
+      ? field
+      : '_form';
+    return { [key]: error.message };
   }
 
   function list(req, res, { overdue = false, reader = null, returnLookup = null } = {}) {
@@ -75,7 +92,7 @@ export function loanController(service) {
         try {
           const loan = service.get(id.data);
           if (req.query.notice === 'borrowed')
-            flash = `Đã cho mượn sách ${loan.book_code}. Số còn hiện tại: ${loan.available_quantity}.`;
+            flash = `Đã cho mượn sách ${loan.book_code}. Còn trong kho: ${loan.available_quantity}.`;
           else if (loan.renew_count > 0)
             flash = `Đã gia hạn lượt mượn. Hạn trả mới: ${loan.due_on}.`;
         } catch (error) {
@@ -107,6 +124,7 @@ export function loanController(service) {
       pageTitle: 'Mượn sách',
       values,
       errors,
+      operationId: values.operationId ?? randomUUID(),
       ...service.choices(),
       ...service.preview(),
     });
@@ -132,11 +150,12 @@ export function loanController(service) {
     });
   }
 
-  function renewalForm(res, { loan, newDue }, error = null, status = 200) {
+  function renewalForm(res, { loan, newDue, renewalPreview }, error = null, status = 200) {
     return res.status(status).render('loans/renew', {
       pageTitle: 'Xác nhận gia hạn',
       loan,
       newDue,
+      renewalPreview,
       error,
     });
   }
@@ -180,8 +199,7 @@ export function loanController(service) {
         return res.redirect(303, `/loans/slips/${slipId}?notice=borrowed`);
       } catch (error) {
         if (!(error instanceof DomainError)) throw error;
-        const key = Object.hasOwn(labels, error.field) ? error.field : '_form';
-        return batchForm(res, values, { [key]: error.message }, error.status);
+        return batchForm(res, values, borrowError(error), error.status);
       }
     },
     slip(req, res) {
@@ -194,13 +212,16 @@ export function loanController(service) {
         flash:
           req.query.notice === 'borrowed'
             ? `Đã lập phiếu mượn cho ${slip.loans.length} bản.`
-            : null,
+            : req.query.notice === 'existing'
+              ? 'Phiếu này đã được lập trước đó.'
+              : null,
       });
     },
     borrow(req, res) {
       const body = req.body ?? {};
       const scan = Object.hasOwn(body, 'readerCode') || Object.hasOwn(body, 'copyCode');
       const values = {
+        operationId: operationIdSchema.safeParse(body.operationId).data,
         readerId: inputValue(body.readerId),
         bookId: inputValue(body.bookId),
         readerCode: inputValue(body.readerCode),
@@ -211,15 +232,16 @@ export function loanController(service) {
       if (!parsed.success) return borrowForm(res, values, borrowErrors(parsed.error, labels), 422);
 
       try {
-        const { id } = service.borrow({
+        const { id, existingSlipId } = service.borrow({
           ...parsed.data,
           actorUserId: res.locals.currentUser?.id ?? null,
         });
+        if (existingSlipId)
+          return res.redirect(303, `/loans/slips/${existingSlipId}?notice=existing`);
         return res.redirect(303, `/loans?notice=borrowed&loan=${id}`);
       } catch (error) {
         if (!(error instanceof DomainError) || (!scan && error.status === 404)) throw error;
-        const key = Object.hasOwn(labels, error.field) ? error.field : '_form';
-        return borrowForm(res, values, { [key]: error.message }, error.status);
+        return borrowForm(res, values, borrowError(error), error.status);
       }
     },
     findReturn(req, res) {
@@ -240,16 +262,21 @@ export function loanController(service) {
     },
     returnLoan(req, res) {
       const id = loanId(req);
-      if (!loanConfirmationSchema.safeParse(req.body).success)
+      const parsed = returnConfirmationSchema.safeParse(req.body);
+      if (!parsed.success)
         return returnForm(
           res,
           service.previewReturn(id),
-          'Vui lòng xác nhận trước khi trả sách.',
+          'Vui lòng kiểm tra thông tin và xác nhận lại trước khi trả sách.',
           422,
         );
 
       try {
-        service.returnLoan({ loanId: id, actorUserId: res.locals.currentUser?.id ?? null });
+        service.returnLoan({
+          loanId: id,
+          finePreview: parsed.data.finePreview,
+          actorUserId: res.locals.currentUser?.id ?? null,
+        });
         return res.redirect(303, `/loans?notice=returned&loan=${id}`);
       } catch (error) {
         if (!(error instanceof DomainError) || error.status === 404) throw error;
@@ -261,10 +288,24 @@ export function loanController(service) {
     },
     renewLoan(req, res) {
       const id = loanId(req);
-      if (!loanConfirmationSchema.safeParse(req.body).success)
-        return renewalForm(res, service.renewal(id), 'Vui lòng xác nhận trước khi gia hạn.', 422);
-
-      service.renewLoan({ loanId: id, actorUserId: res.locals.currentUser?.id ?? null });
+      const parsed = renewalConfirmationSchema.safeParse(req.body);
+      if (!parsed.success)
+        return renewalForm(
+          res,
+          service.renewal(id),
+          'Vui lòng kiểm tra hạn trả rồi xác nhận lại.',
+          422,
+        );
+      try {
+        service.renewLoan({
+          loanId: id,
+          renewalPreview: parsed.data.renewalPreview,
+          actorUserId: res.locals.currentUser?.id ?? null,
+        });
+      } catch (error) {
+        if (!(error instanceof DomainError) || error.field !== 'renewalPreview') throw error;
+        return renewalForm(res, service.renewal(id), error.message, error.status);
+      }
       return res.redirect(303, `/loans?notice=renewed&loan=${id}`);
     },
     events(req, res) {

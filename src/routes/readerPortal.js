@@ -7,7 +7,7 @@ import { reservationService } from '../services/reservationService.js';
 export function readerPortalRoutes(db, requireReader, { clock } = {}) {
   const router = Router();
   const controller = readerPortalController(
-    bookService(db),
+    bookService(db, { clock }),
     loanService(db, { clock }),
     reservationService(db, { clock }),
   );

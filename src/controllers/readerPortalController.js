@@ -17,10 +17,7 @@ export function readerPortalController(books, loans, reservations) {
 
   function renderCatalog(res, readerId, { q = '', page = 1, error = null, status = 200 } = {}) {
     const list = books.list(q, page);
-    const state = reservations.catalogState(
-      readerId,
-      list.books.map((book) => book.id),
-    );
+    const state = reservations.catalogState(readerId);
     return res.status(status).render('portal/catalog', {
       ...list,
       ...state,
@@ -49,7 +46,9 @@ export function readerPortalController(books, loans, reservations) {
         return res.redirect(303, '/my-reservations?notice=reserved');
       } catch (error) {
         if (!(error instanceof DomainError)) throw error;
+        const context = listSchema.safeParse(req.query);
         return renderCatalog(res, readerId, {
+          ...(context.success ? context.data : {}),
           error: error.message,
           status: error.status,
         });

@@ -1,3 +1,5 @@
+import { borrowableBookQuantitySql } from './reservationRepository.js';
+
 const joinedLoans = `FROM loans l
   JOIN readers r ON r.id = l.reader_id
   JOIN books b ON b.id = l.book_id
@@ -12,7 +14,9 @@ export function loanRepository(db) {
   const readerByCode = db.prepare(
     'SELECT id, code, full_name, is_active FROM readers WHERE code=?',
   );
-  const findBook = db.prepare('SELECT id, available_quantity, is_active FROM books WHERE id=?');
+  const findBook = db.prepare(
+    'SELECT id, code, available_quantity, is_active FROM books WHERE id=?',
+  );
   const freeCopy = db.prepare(`SELECT c.id FROM book_copies c
     WHERE c.book_id=? AND c.is_active=1 AND NOT EXISTS (${openCopy}) ORDER BY c.id LIMIT 1`);
   const copyByCode = db.prepare(`SELECT c.id,c.book_id,c.is_active,EXISTS (${openCopy}) AS in_use
@@ -39,8 +43,12 @@ export function loanRepository(db) {
     SET available_quantity=available_quantity+1, updated_at=@now
     WHERE id=@bookId AND available_quantity<total_quantity`);
   const insertSlip =
-    db.prepare(`INSERT INTO loan_slips(reader_id,borrowed_on,actor_user_id,created_at)
-    VALUES (@readerId,@borrowed,@actorUserId,@now)`);
+    db.prepare(`INSERT INTO loan_slips(reader_id,borrowed_on,actor_user_id,created_at,operation_id)
+    VALUES (@readerId,@borrowed,@actorUserId,@now,@operationId)`);
+  const findCheckout =
+    db.prepare(`SELECT l.id, s.id AS slip_id, s.reader_id, s.actor_user_id, l.book_id, b.available_quantity
+    FROM loan_slips s JOIN loans l ON l.loan_slip_id=s.id JOIN books b ON b.id=l.book_id
+    WHERE s.operation_id=?`);
   const getSlip =
     db.prepare(`SELECT s.*, r.code AS reader_code, r.full_name, u.username AS actor_username
     FROM loan_slips s JOIN readers r ON r.id=s.reader_id LEFT JOIN users u ON u.id=s.actor_user_id
@@ -66,7 +74,8 @@ export function loanRepository(db) {
     WHERE e.loan_id=? ORDER BY e.id`);
   const selectableReaders = db.prepare(`SELECT id,code,full_name FROM readers
     WHERE is_active=1 ORDER BY name_search, code`);
-  const selectableBooks = db.prepare(`SELECT id,code,title,available_quantity FROM books
+  const selectableBooks = db.prepare(`SELECT id, code, title,
+    ${borrowableBookQuantitySql} AS borrowable_quantity FROM books
     WHERE is_active=1 AND available_quantity>0 ORDER BY title_search, code`);
 
   return {
@@ -81,6 +90,7 @@ export function loanRepository(db) {
     countOpen: (id) => countOpen.get(id),
     take: (values) => take.get(values),
     restore: (values) => restore.run(values),
+    findCheckout: (operationId) => findCheckout.get(operationId),
     insertSlip: (values) => Number(insertSlip.run(values).lastInsertRowid),
     getSlip: (id) => getSlip.get(id),
     slipLoans: (id) => slipLoans.all(id),
@@ -90,7 +100,7 @@ export function loanRepository(db) {
     activity: (id) => activity.all(id),
     event: ({ previousDue = null, newDue = null, ...values }) =>
       event.run({ previousDue, newDue, ...values }),
-    choices: () => ({ readers: selectableReaders.all(), books: selectableBooks.all() }),
+    choices: (now) => ({ readers: selectableReaders.all(), books: selectableBooks.all({ now }) }),
     list({ status, readerId, overdue, today, page, pageSize }) {
       const conditions = [];
       const params = {};

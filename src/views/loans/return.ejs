@@ -6,6 +6,9 @@
   <p>Mã vạch bản sách: <%= loan.copy_code ?? '—' %></p>
   <p>Độc giả: <%= loan.reader_code %> · <%= loan.full_name %></p>
   <p>Hạn trả: <time datetime="<%= loan.due_on %>"><%= loan.due_on %></time></p>
+  <% if (!loan.returned_on && overdueDays === 0 && error) { %>
+    <p>Tiền phạt sẽ ghi nhận: <strong><%= formatVnd(fineAmount) %></strong>.</p>
+  <% } %>
   <% if (!loan.returned_on && overdueDays > 0) { %>
     <div class="alert alert-warning" role="status">
       <strong>Trả sách quá hạn <%= overdueDays %> ngày.</strong>
@@ -19,6 +22,7 @@
     <form method="post" action="/loans/<%= loan.id %>/return" data-save-form>
       <%- include('../partials/csrf') %>
       <input type="hidden" name="confirm" value="yes" />
+      <input type="hidden" name="finePreview" value="<%= finePreview %>" />
       <div class="form-actions">
         <a class="button button-secondary" href="/loans">Hủy</a>
         <button class="button button-primary" type="submit">Xác nhận trả sách</button>

@@ -1,11 +1,13 @@
 import { loanRepository } from '../repositories/loanRepository.js';
-import { reservationRepository } from '../repositories/reservationRepository.js';
+import {
+  countActiveBookReservations,
+  countActiveReaderReservations,
+  reservationRepository,
+} from '../repositories/reservationRepository.js';
 import { loanService } from './loanService.js';
 import { policyService } from './policyService.js';
 import { libraryDate } from '../utils/date.js';
 import { DomainError } from '../utils/errors.js';
-
-const normalizeCode = (code) => (typeof code === 'string' ? code.trim().toUpperCase() : '');
 
 export function reservationService(db, { clock = () => new Date() } = {}) {
   const repo = reservationRepository(db);
@@ -35,7 +37,8 @@ export function reservationService(db, { clock = () => new Date() } = {}) {
     }
 
     const policy = policies.get();
-    const usedSlots = loansRepo.countOpen(readerId) + repo.countPendingForReader(readerId);
+    const usedSlots =
+      loansRepo.countOpen(readerId) + countActiveReaderReservations(db, readerId, now);
     if (usedSlots >= policy.max_open_loans) {
       throw new DomainError(
         `Đã đạt giới hạn tối đa ${policy.max_open_loans} bản đang mượn hoặc đang đặt giữ.`,
@@ -43,7 +46,7 @@ export function reservationService(db, { clock = () => new Date() } = {}) {
       );
     }
 
-    const freeForHold = book.available_quantity - repo.countPendingForBook(bookId);
+    const freeForHold = book.available_quantity - countActiveBookReservations(db, bookId, now);
     if (freeForHold <= 0) {
       throw new DomainError('Đầu sách hiện đã hết bản khả dụng để đặt giữ.', 409);
     }
@@ -86,57 +89,6 @@ export function reservationService(db, { clock = () => new Date() } = {}) {
     }
   }).immediate;
 
-  const confirm = db.transaction(({ reservationId, copyCode = '', actorUserId = null }) => {
-    const now = clock().toISOString();
-    repo.expireOverdue(now);
-    const existing = repo.get(reservationId);
-    if (!existing) throw new DomainError('Không tìm thấy yêu cầu đặt mượn.', 404);
-    if (existing.status === 'EXPIRED') {
-      throw new DomainError('Yêu cầu đặt mượn đã hết hạn và không thể xác nhận.', 409);
-    }
-    if (existing.status !== 'PENDING') {
-      throw new DomainError('Yêu cầu đặt mượn không ở trạng thái chờ xác nhận.', 409);
-    }
-
-    const normalizedCopy = normalizeCode(copyCode);
-    let borrowed;
-    if (normalizedCopy) {
-      const copy = repo.copyByCode(normalizedCopy);
-      if (!copy)
-        throw new DomainError(`Không tìm thấy bản sách mã ${normalizedCopy}.`, 404, 'copyCode');
-      if (copy.book_id !== existing.book_id) {
-        throw new DomainError(
-          'Mã vạch bản sách không thuộc đầu sách đã đặt mượn.',
-          409,
-          'copyCode',
-        );
-      }
-      borrowed = loans.borrow({
-        readerCode: existing.reader_code,
-        copyCode: normalizedCopy,
-        actorUserId,
-      });
-    } else {
-      borrowed = loans.borrow({
-        readerId: existing.reader_id,
-        bookId: existing.book_id,
-        actorUserId,
-      });
-    }
-
-    if (
-      repo.confirm({
-        id: reservationId,
-        loanId: borrowed.id,
-        actorUserId,
-        now,
-      }).changes !== 1
-    ) {
-      throw new DomainError('Không thể cập nhật trạng thái đặt mượn.', 409);
-    }
-    return { reservationId, loanId: borrowed.id };
-  }).immediate;
-
   const reject = db.transaction(({ reservationId, actorUserId = null }) => {
     const now = clock().toISOString();
     repo.expireOverdue(now);
@@ -165,19 +117,15 @@ export function reservationService(db, { clock = () => new Date() } = {}) {
     return repo.list({ status, readerId, page, pageSize: 10 });
   });
 
-  const catalogState = db.transaction((readerId, bookIds) => {
-    repo.expireOverdue(clock().toISOString());
-    return {
-      pendingBookIds: repo.pendingBookIdsForReader(readerId),
-      pendingCounts: repo.pendingCountsForBooks(bookIds),
-      policy: policies.get(),
-    };
-  });
+  const catalogState = db.transaction((readerId) => ({
+    pendingBookIds: repo.pendingBookIdsForReader(readerId, clock().toISOString()),
+    policy: policies.get(),
+  }));
 
   return {
     reserve,
     cancelByReader,
-    confirm,
+    confirm: loans.confirmReservation,
     reject,
     get,
     list,

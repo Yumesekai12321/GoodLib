@@ -14,18 +14,25 @@ const circulationCode = z
   .toUpperCase()
   .regex(/^[A-Z0-9_-]{1,32}$/);
 
+const checkoutPreview = z.string().regex(/^\d{4}-\d{2}-\d{2}:\d{4}-\d{2}-\d{2}$/);
+export const operationIdSchema = z.uuid();
+
 export const borrowSchema = z.strictObject({
+  checkoutPreview,
+  operationId: operationIdSchema,
   readerId: idSchema,
   bookId: idSchema,
 });
 
 export const scanBorrowSchema = z.strictObject({
+  checkoutPreview,
   readerCode: circulationCode,
   copyCode: circulationCode,
 });
 
 export function createBatchBorrowSchema(maxCopies = MAX_OPEN_LOANS) {
   return z.strictObject({
+    checkoutPreview,
     readerCode: circulationCode,
     copyCodes: z
       .string()
@@ -41,6 +48,12 @@ export const scanReturnSchema = z.strictObject({
   copyCode: circulationCode,
 });
 
-export const loanConfirmationSchema = z.strictObject({
+export const returnConfirmationSchema = z.strictObject({
   confirm: z.literal('yes'),
+  finePreview: z.string().regex(/^\d{1,16}:\d{1,16}$/),
+});
+
+export const renewalConfirmationSchema = z.strictObject({
+  confirm: z.literal('yes'),
+  renewalPreview: z.string().regex(/^\d{4}-\d{2}-\d{2}:\d{4}-\d{2}-\d{2}:\d{1,2}$/),
 });
