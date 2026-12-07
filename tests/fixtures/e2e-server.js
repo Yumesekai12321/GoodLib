@@ -23,6 +23,16 @@ await provisionUser(db, {
   password: 'Goodlib-browser-test-2026!',
   role: 'LIBRARIAN',
 });
+await provisionUser(db, {
+  username: 'goodlib-sprint4-librarian',
+  password: 'Goodlib-browser-test-2026!',
+  role: 'LIBRARIAN',
+});
+await provisionUser(db, {
+  username: 'goodlib-admin',
+  password: 'Goodlib-browser-test-2026!',
+  role: 'ADMIN',
+});
 db.prepare(
   `UPDATE book_copies SET code='SCANVN003' WHERE id=(
   SELECT c.id FROM book_copies c JOIN books b ON b.id=c.book_id WHERE b.code='VN003'
@@ -61,6 +71,27 @@ const differentReader = Number(
 );
 const otherBook = db.prepare("SELECT id FROM books WHERE code='IT001'").pluck().get();
 loanService(db, { clock: past }).borrow({ readerId: differentReader, bookId: otherBook });
+const finePast = () => new Date('2026-11-10T05:00:00.000Z');
+const fineStamp = finePast().toISOString();
+const fineReader = Number(
+  db
+    .prepare(
+      `INSERT INTO readers (code, full_name, name_search, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?)`,
+    )
+    .run('E2EFINE', 'Độc giả phạt trễ', 'độc giả phạt trễ', fineStamp, fineStamp).lastInsertRowid,
+);
+loanService(db, { clock: finePast }).borrow({ readerId: fineReader, bookId: otherBook });
+db.prepare(
+  `INSERT INTO readers (code, full_name, name_search, created_at, updated_at)
+  VALUES (?, ?, ?, ?, ?)`,
+).run('E2ERESERVE', 'Độc giả đặt mượn', 'độc giả đặt mượn', stamp, stamp);
+await provisionUser(db, {
+  username: 'goodlib-reserve-reader',
+  password: 'Goodlib-browser-test-2026!',
+  role: 'READER',
+  readerCode: 'E2ERESERVE',
+});
 await provisionUser(db, {
   username: 'goodlib-reader',
   password: 'Goodlib-browser-test-2026!',
