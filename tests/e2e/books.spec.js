@@ -29,13 +29,13 @@ test('E2E-01: add → Vietnamese search → edit → cancel/confirm archive', as
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.getByRole('status')).toContainText('Đã cập nhật');
   const updated = page.getByRole('row').filter({ hasText: 'DEMO01' });
-  await expect(updated.locator('td.quantity')).toHaveText(['5', '5']);
-  await updated.getByRole('link', { name: 'Xóa mềm DEMO01' }).click();
+  await expect(updated.locator('.quantity')).toHaveText(['5', '5', '5']);
+  await updated.getByRole('link', { name: 'Lưu trữ DEMO01' }).click();
   await page.getByRole('link', { name: 'Hủy', exact: true }).click();
   await expect(page.getByRole('row').filter({ hasText: 'DEMO01' })).toHaveCount(1);
-  await page.getByRole('link', { name: 'Xóa mềm DEMO01' }).click();
-  await page.getByRole('button', { name: 'Xác nhận xóa mềm' }).click();
-  await expect(page.getByRole('status')).toContainText('Đã xóa mềm');
+  await page.getByRole('link', { name: 'Lưu trữ DEMO01' }).click();
+  await page.getByRole('button', { name: 'Xác nhận lưu trữ' }).click();
+  await expect(page.getByRole('status')).toContainText('Đã lưu trữ');
   await page.reload();
   await expect(page.getByRole('row').filter({ hasText: 'DEMO01' })).toHaveCount(0);
 });
@@ -55,6 +55,13 @@ test('E2E-02: duplicate code shows inline errors with retained form values', asy
 test('E2E-03: mobile layout, empty state and keyboard search remain usable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/books');
+  await expect(page.getByRole('link', { name: 'Danh mục sách', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(
+    page.locator('.stock-label').filter({ hasText: 'Còn trong kho' }).first(),
+  ).toBeVisible();
   await page.screenshot({ path: 'artifacts/books-mobile.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
@@ -66,4 +73,39 @@ test('E2E-03: mobile layout, empty state and keyboard search remain usable', asy
   await expect(page.getByRole('heading', { name: 'Không tìm thấy sách phù hợp' })).toBeVisible();
   await page.getByRole('link', { name: 'Xem tất cả sách' }).click();
   await expect(page.getByRole('table')).toBeVisible();
+});
+
+test('stale edit shows latest stock before saving and preserves the title draft', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/books/new');
+  await page.getByRole('textbox', { name: 'Mã sách', exact: true }).fill('STALE-DEMO');
+  await page.getByRole('textbox', { name: 'Tên sách', exact: true }).fill('Old title');
+  await page.getByRole('spinbutton', { name: 'Tổng số cuốn', exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Thêm sách', exact: true }).click();
+  const row = page.getByRole('row').filter({ hasText: 'STALE-DEMO' });
+  const copies = await row
+    .getByRole('link', { name: 'Quản lý bản sách của STALE-DEMO' })
+    .getAttribute('href');
+  await row.getByRole('link', { name: 'Sửa STALE-DEMO' }).click();
+  await page.getByRole('textbox', { name: 'Tên sách', exact: true }).fill('Title draft');
+  const other = await context.newPage();
+  await other.goto(copies + '/new');
+  await other.getByLabel('Mã cuốn').fill('STALE-NEW-COPY');
+  await other.getByRole('button', { name: 'Thêm cuốn sách', exact: true }).click();
+  await expect(other.getByText('STALE-NEW-COPY', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Thông tin hoặc số lượng đã thay đổi');
+  await expect(page.getByRole('alert')).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Tên sách', exact: true })).toHaveValue(
+    'Title draft',
+  );
+  await expect(page.getByRole('spinbutton', { name: 'Tổng số cuốn', exact: true })).toHaveValue(
+    '2',
+  );
+  await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
+  await expect(row).toContainText('Title draft');
+  await expect(row.locator('.quantity')).toHaveText(['2', '2', '2']);
+  await other.close();
 });

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { formFields } from '../fixtures/form-fields.js';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,6 +11,7 @@ import { openDatabase } from '../../src/db/connection.js';
 import { migrate } from '../../src/db/migrate.js';
 import { bookService } from '../../src/services/bookService.js';
 import { auditStock } from '../../src/services/stockAudit.js';
+import { reservationService } from '../../src/services/reservationService.js';
 import { createApp } from '../../src/app.js';
 
 const clock = () => new Date('2026-10-30T17:05:00Z');
@@ -278,6 +280,20 @@ test('LN-05/08: independent SQLite connections cannot borrow the last copy or re
   assert.deepEqual(events(db), ['BORROW', 'RETURN']);
 });
 
+test('GL-01: competing connection cannot take the reserved last copy during confirmation', async (t) => {
+  const { db, filename, readerId, bookId, addReader } = fixture(t, 1);
+  const hold = reservationService(db, { clock }).reserve({ readerId, bookId });
+  const other = addReader('READER2');
+  const outcomes = await race(filename, [
+    ['borrow', { readerId: other, bookId }],
+    ['confirmReservation', { reservationId: hold.id }],
+  ]);
+  assert.deepEqual(outcomes, [409, 200]);
+  assert.equal(stock(db), 0);
+  assert.equal(db.prepare('SELECT reader_id FROM loans').pluck().get(), readerId);
+  assert.deepEqual(events(db), ['BORROW']);
+});
+
 test('OV-01: overdue excludes loans due today and completed loans', async (t) => {
   const { db, readerId, bookId } = fixture(t);
   const loanService = await loadService();
@@ -371,7 +387,10 @@ test('US-07: confirmation reports the actual new date when the renewed loan was 
   const posted = await http
     .post(`/loans/${id}/renew`)
     .type('form')
-    .send({ confirm: 'yes' })
+    .send({
+      confirm: 'yes',
+      ...formFields((await http.get(`/loans/${id}/renew`).expect(200)).text, 'renewalPreview'),
+    })
     .expect(303);
   const page = await http.get(posted.headers.location).expect(200);
   assert.match(page.text, /Hạn trả mới: 2026-11-28/);

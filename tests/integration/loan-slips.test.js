@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { formFields } from '../fixtures/form-fields.js';
 import request from 'supertest';
 import { fixture } from '../fixtures/database.js';
 import { createApp } from '../../src/app.js';
@@ -20,15 +21,16 @@ async function setup(t, quantity = 3) {
     .type('form')
     .send({ code: 'SLIP01', full_name: 'Độc giả phiếu mượn', email: '', phone: '' })
     .expect(303);
-  return { db, http, bookId, codes: codesFor(db, bookId) };
+  const fields = formFields((await http.get('/loans/batch').expect(200)).text, 'checkoutPreview');
+  return { db, http, fields, bookId, codes: codesFor(db, bookId) };
 }
 
 test('US-01/06: one checkout slip contains two copies and each copy is returned separately', async (t) => {
-  const { db, http, codes } = await setup(t);
+  const { db, http, fields, codes } = await setup(t);
   const post = await http
     .post('/loans/batch')
     .type('form')
-    .send({ readerCode: 'SLIP01', copyCodes: codes.slice(0, 2).join('\n') })
+    .send({ ...fields, readerCode: 'SLIP01', copyCodes: codes.slice(0, 2).join('\n') })
     .expect(303);
   assert.match(post.headers.location, /^\/loans\/slips\/\d+\?notice=borrowed$/);
   const slip = await http.get(post.headers.location).expect(200);
@@ -42,7 +44,11 @@ test('US-01/06: one checkout slip contains two copies and each copy is returned 
   );
   assert.equal(loans[0].due_on, '2026-12-13');
   assert.equal(stock(db), 1);
-  await http.post(`/loans/${loans[0].id}/return`).type('form').send({ confirm: 'yes' }).expect(303);
+  await http
+    .post(`/loans/${loans[0].id}/return`)
+    .type('form')
+    .send({ confirm: 'yes', finePreview: '0:0' })
+    .expect(303);
   assert.equal(stock(db), 2);
   assert.equal(
     db.prepare('SELECT returned_on FROM loans WHERE id=?').pluck().get(loans[1].id),
@@ -52,15 +58,18 @@ test('US-01/06: one checkout slip contains two copies and each copy is returned 
 });
 
 test('US-01: a rejected copy or write error leaves no partial checkout slip', async (t) => {
-  const { db, http, codes } = await setup(t);
+  const { db, http, fields, codes } = await setup(t);
   const post = (copyCodes) =>
-    http.post('/loans/batch').type('form').send({ readerCode: 'SLIP01', copyCodes });
+    http
+      .post('/loans/batch')
+      .type('form')
+      .send({ ...fields, readerCode: 'SLIP01', copyCodes });
   await post(`${codes[0]}\nUNKNOWN-COPY`).expect(404);
   await post(`${codes[0]}\n${codes[0].toLowerCase()}`).expect(422);
   await http
     .post('/loans/batch')
     .type('form')
-    .send({ readerCode: 'SLIP01', copyCodes: codes[0], openLoanCount: '-1' })
+    .send({ ...fields, readerCode: 'SLIP01', copyCodes: codes[0], openLoanCount: '-1' })
     .expect(422)
     .expect(/trường không được phép/);
   const service = loanService(db, { clock });
@@ -76,22 +85,22 @@ test('US-01: a rejected copy or write error leaves no partial checkout slip', as
 });
 
 test('US-01: the five-copy limit counts items across slips and rejects a batch in full', async (t) => {
-  const { db, http, codes } = await setup(t, 7);
+  const { db, http, fields, codes } = await setup(t, 7);
   await http
     .post('/loans/batch')
     .type('form')
-    .send({ readerCode: 'SLIP01', copyCodes: codes.slice(0, 4).join('\n') })
+    .send({ ...fields, readerCode: 'SLIP01', copyCodes: codes.slice(0, 4).join('\n') })
     .expect(303);
   const rejected = await http
     .post('/loans/batch')
     .type('form')
-    .send({ readerCode: 'SLIP01', copyCodes: codes.slice(4, 6).join('\n') })
+    .send({ ...fields, readerCode: 'SLIP01', copyCodes: codes.slice(4, 6).join('\n') })
     .expect(409);
   assert.match(rejected.text, /tối đa 5/);
   await http
     .post('/loans/batch')
     .type('form')
-    .send({ readerCode: 'SLIP01', copyCodes: `${codes[4]}\nUNKNOWN-COPY` })
+    .send({ ...fields, readerCode: 'SLIP01', copyCodes: `${codes[4]}\nUNKNOWN-COPY` })
     .expect(404)
     .expect(/Không tìm thấy bản sách mã UNKNOWN-COPY/);
   assert.equal(stock(db), 3);
