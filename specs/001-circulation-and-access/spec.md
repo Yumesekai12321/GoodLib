@@ -1,9 +1,7 @@
 # Đặc tả danh mục và mượn trả Sprint 2–3
 
-**Nguồn nghiệp vụ** là bảng `Kế hoạch dự án Agile - Quản lý Thư viện (1).xlsx`,
-tab `Agile Project Plan - BLANK`, vùng `D19:M37`. Tab `Agile Project Plan`
-là ví dụ mẫu năm 2022. Nhóm yêu cầu ưu tiên bảng đã điền và giao quyền chọn
-chi tiết còn thiếu ngày 29/11/2026.
+**Nguồn nghiệp vụ** là bảng kế hoạch dự án Nhóm 11 (`IT3180 · Lớp 172880`),
+tổng hợp các yêu cầu nghiệp vụ Sprint 2–3 đã thống nhất trong nhóm.
 
 ## Quyết định áp dụng
 

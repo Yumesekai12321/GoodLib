@@ -19,9 +19,8 @@ transaction và có adapter kiểm tra lượt chưa trả để tiếp nối Sp
 Trên máy hiện tại và trên **cả hai runner GitHub Windows/Ubuntu**: 21 integration
 tests, 12 bước nghiệm thu, 3 E2E và smoke/lint/format đều đạt. Đã kiểm tra dữ liệu
 sau khi dừng rồi khởi động lại; không còn lỗi chặn demo trong phạm vi đã kiểm tra.
-[CI 43368764046](https://github.com/Yumesekai12321/GoodLib/actions/runs/43368764046)
-hoàn thành success trên cả hai hệ điều hành. Review kỹ thuật đã hoàn tất.
-Bảng kết quả từng bước và ảnh trình duyệt nằm trong artifact của run CI trên.
+GitHub Actions CI đã hoàn thành success trên cả hai hệ điều hành. Review kỹ thuật đã hoàn tất.
+Bảng kết quả từng bước và ảnh trình duyệt được xuất trong artifact của CI.
 Chạy `npm run test:acceptance` để tạo lại bảng JSON/Markdown trong `artifacts/`.
 
 ## Đối chiếu đầu việc và nghiệm thu
