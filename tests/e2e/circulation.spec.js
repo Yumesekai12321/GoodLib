@@ -24,13 +24,13 @@ test('borrow and return one copy with a due-date preview and preserved reader hi
     label: 'E2EBORROW · Độc giả mượn sách',
   });
   await page.getByLabel('Sách', { exact: true }).selectOption({
-    label: 'VN001 · Dế Mèn phiêu lưu ký (còn 5)',
+    label: 'VN001 · Dế Mèn phiêu lưu ký (5 bản có thể mượn)',
   });
   await expect(page.locator('#bookId option').filter({ hasText: 'VN005' })).toHaveCount(0);
   await expect(page.getByText('Hạn trả dự kiến')).toContainText('2026-12-13');
   await page.screenshot({ path: 'artifacts/loans-borrow-form.png', fullPage: true });
   await page.getByRole('button', { name: 'Xác nhận mượn', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Số còn hiện tại: 4');
+  await expect(page.getByRole('status')).toContainText('Còn trong kho: 4');
 
   const row = page.getByRole('row').filter({ hasText: 'E2EBORROW' });
   await expect(row).toContainText('Đang mượn');
@@ -56,9 +56,11 @@ test('borrow and return one copy with a due-date preview and preserved reader hi
   await expect(row).toContainText('VN001');
 
   await page.goto('/books?q=VN001');
-  await expect(
-    page.getByRole('row').filter({ hasText: 'VN001' }).locator('td.quantity'),
-  ).toHaveText(['5', '5']);
+  await expect(page.getByRole('row').filter({ hasText: 'VN001' }).locator('.quantity')).toHaveText([
+    '5',
+    '5',
+    '5',
+  ]);
 });
 
 test('overdue screen shows historical open loans and fits a mobile viewport', async ({ page }) => {
@@ -150,7 +152,14 @@ test('scans two copies into one slip and returns only the scanned copy', async (
   await expect(copies).toBeFocused();
   await copies.pressSequentially('BATCHVN004A');
   await copies.press('Enter');
-  await copies.pressSequentially('batchvn004b');
+  await copies.pressSequentially('batchvn004a');
+  await expect(page.locator('[data-batch-count]')).toHaveText('2 mã đã nhập');
+  await page.getByRole('button', { name: 'Lập phiếu mượn' }).click();
+  await expect(page.getByRole('alert')).toBeFocused();
+  await expect(page.getByText('Mã bản BATCHVN004A bị trùng.', { exact: false })).toBeVisible();
+  await expect(reader).toHaveValue('e2eslip');
+  await expect(copies).toHaveValue('BATCHVN004A\nbatchvn004a');
+  await copies.fill('BATCHVN004A\nbatchvn004b');
   await copies.press('Enter');
   await page.getByRole('button', { name: 'Lập phiếu mượn' }).click();
 

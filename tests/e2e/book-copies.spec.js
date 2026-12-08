@@ -21,17 +21,17 @@ test('US-03 and US-09: catalog search and manual copy management keep the same s
   await page.getByRole('searchbox').fill('978 0-306-40615-7');
   await page.getByRole('button', { name: 'Tìm kiếm' }).click();
   await expect(titleRow).toBeVisible();
-  await titleRow.getByRole('link', { name: 'Quản lý cuốn của COPYWEB01' }).click();
+  await titleRow.getByRole('link', { name: 'Quản lý bản sách của COPYWEB01' }).click();
   await page.getByRole('link', { name: 'Thêm cuốn sách' }).click();
   await page.getByLabel('Mã cuốn').fill('web-barcode-1');
   await page.getByRole('button', { name: 'Thêm cuốn sách' }).click();
-  await expect(page.getByText('1 / 1 cuốn có sẵn')).toBeVisible();
+  await expect(page.getByText('1 / 1 bản còn trong kho')).toBeVisible();
 
   await page.getByRole('link', { name: 'Sửa cuốn WEB-BARCODE-1' }).click();
   await page.getByLabel('Mã cuốn').fill('web-barcode-2');
   await page.getByRole('button', { name: 'Lưu mã cuốn' }).click();
   await page.getByRole('link', { name: 'Xóa mềm cuốn WEB-BARCODE-2' }).click();
   await page.getByRole('button', { name: 'Xác nhận xóa mềm' }).click();
-  await expect(page.getByText('0 / 0 cuốn có sẵn')).toBeVisible();
+  await expect(page.getByText('0 / 0 bản còn trong kho')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Chưa có cuốn sách nào' })).toBeVisible();
 });

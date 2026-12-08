@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { formFields } from '../fixtures/form-fields.js';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import { fixture, validBook, addLoanFixture } from '../fixtures/database.js';
@@ -7,11 +8,16 @@ import { auditStock } from '../../src/services/stockAudit.js';
 test('BK-03A: edit all metadata and total updates available stock without open loans', async (t) => {
   const { app, db, create } = fixture(t);
   const id = create();
+  const fields = formFields(
+    (await request(app).get(`/books/${id}/edit`).expect(200)).text,
+    'bookVersion',
+  );
   await request(app)
     .post(`/books/${id}`)
     .type('form')
-    .send(
-      validBook({
+    .send({
+      ...fields,
+      ...validBook({
         code: 'NEW',
         title: 'Tên sách mới',
         author: 'Tác giả mới',
@@ -19,7 +25,7 @@ test('BK-03A: edit all metadata and total updates available stock without open l
         published_year: '2026',
         total_quantity: '7',
       }),
-    )
+    })
     .expect(303);
   const book = db.prepare('SELECT * FROM books WHERE id=?').get(id);
   assert.equal(book.code, 'NEW');
@@ -38,17 +44,21 @@ test('BK-03: total below open loans is rejected atomically; valid edit subtracts
   const { service, readerId } = addLoanFixture(db, id);
   const returned = service.borrow({ readerId, bookId: id });
   service.returnLoan({ loanId: returned.id });
+  const fields = formFields(
+    (await request(app).get(`/books/${id}/edit`).expect(200)).text,
+    'bookVersion',
+  );
   const before = db.prepare('SELECT * FROM books WHERE id=?').get(id);
   await request(app)
     .post(`/books/${id}`)
     .type('form')
-    .send(validBook({ title: 'Must not save', total_quantity: '1' }))
+    .send({ ...fields, ...validBook({ title: 'Must not save', total_quantity: '1' }) })
     .expect(409);
   assert.deepEqual(db.prepare('SELECT * FROM books WHERE id=?').get(id), before);
   await request(app)
     .post(`/books/${id}`)
     .type('form')
-    .send(validBook({ total_quantity: '2' }))
+    .send({ ...fields, ...validBook({ total_quantity: '2' }) })
     .expect(303);
   assert.equal(
     db.prepare('SELECT available_quantity FROM books WHERE id=?').get(id).available_quantity,
@@ -60,15 +70,23 @@ test('BK-03: total below open loans is rejected atomically; valid edit subtracts
 test('BK-03B: invalid and duplicate edits cannot change stock or metadata', async (t) => {
   const { app, db, create } = fixture(t);
   const id = create();
+  const fields = formFields(
+    (await request(app).get(`/books/${id}/edit`).expect(200)).text,
+    'bookVersion',
+  );
   create({ code: 'BK002' });
   const before = db.prepare('SELECT * FROM books WHERE id=?').get(id);
   for (const data of [{ total_quantity: '-1' }, { available_quantity: '0' }, { title: '' }]) {
-    await request(app).post(`/books/${id}`).type('form').send(validBook(data)).expect(422);
+    await request(app)
+      .post(`/books/${id}`)
+      .type('form')
+      .send({ ...fields, ...validBook(data) })
+      .expect(422);
   }
   await request(app)
     .post(`/books/${id}`)
     .type('form')
-    .send(validBook({ code: 'BK002' }))
+    .send({ ...fields, ...validBook({ code: 'BK002' }) })
     .expect(409);
   assert.deepEqual(db.prepare('SELECT * FROM books WHERE id=?').get(id), before);
 });
