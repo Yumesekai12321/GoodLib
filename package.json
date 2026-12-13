@@ -9,7 +9,9 @@
   },
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "dev:quick": "node scripts/quick-start.js --watch",
     "start": "node --env-file-if-exists=.env src/server.js",
+    "start:quick": "node scripts/quick-start.js",
     "db:create-user": "node --env-file-if-exists=.env scripts/create-user.js",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.js",
     "db:seed": "node --env-file-if-exists=.env db/seeds/demo.js",

@@ -1,0 +1,98 @@
+<%- include('../partials/header') %>
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">QUẢN TRỊ / TÀI KHOẢN</p>
+    <h1><%= pageTitle %></h1>
+  </div>
+  <a class="button button-primary" href="/users/new">Tạo tài khoản</a>
+</section>
+<%- include('../partials/flash') %>
+<% if (errorMessage) { %>
+  <div class="alert alert-error" role="alert" tabindex="-1" data-error-summary>
+    <strong>Không thể cập nhật trạng thái tài khoản.</strong> <%= errorMessage %>
+  </div>
+<% } %>
+<%
+  const roleMeta = {
+    ADMIN: { label: 'Quản trị viên', cls: 'badge-warning' },
+    LIBRARIAN: { label: 'Thủ thư', cls: 'badge-neutral' },
+    READER: { label: 'Độc giả', cls: 'badge-green' },
+  };
+%>
+<section class="catalog" aria-label="Danh sách tài khoản hệ thống">
+  <% if (!users.length) { %>
+    <div class="empty-state">
+      <h2>Chưa có tài khoản nào</h2>
+      <p>Tạo tài khoản mới cho quản trị viên, thủ thư hoặc bạn đọc.</p>
+    </div>
+  <% } else { %>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng tài khoản hệ thống, có thể cuộn ngang">
+      <table>
+        <caption class="sr-only">Danh sách tài khoản hệ thống</caption>
+        <thead>
+          <tr>
+            <th scope="col">Tên đăng nhập</th>
+            <th scope="col">Vai trò</th>
+            <th scope="col">Thẻ độc giả</th>
+            <th scope="col">Trạng thái</th>
+            <th scope="col">Ngày tạo</th>
+            <th scope="col">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% for (const account of users) { %>
+            <% const roleInfo = roleMeta[account.role] || { label: account.role, cls: 'badge-neutral' }; %>
+            <% const isSelf = currentUser && currentUser.id === account.id; %>
+            <tr>
+              <td>
+                <strong><%= account.username %></strong>
+                <% if (isSelf) { %><span class="book-code">Đang đăng nhập</span><% } %>
+              </td>
+              <td><span class="badge <%= roleInfo.cls %>"><%= roleInfo.label %></span></td>
+              <td>
+                <% if (account.reader_code) { %>
+                  <span class="book-code"><%= account.reader_code %></span>
+                  <span><%= account.reader_name %></span>
+                  <% if (account.reader_active === 0) { %>
+                    <span class="badge badge-danger">Thẻ đã ẩn</span>
+                  <% } %>
+                <% } else { %>
+                  —
+                <% } %>
+              </td>
+              <td>
+                <% if (account.is_active) { %>
+                  <span class="badge badge-green">Hoạt động</span>
+                <% } else { %>
+                  <span class="badge badge-danger">Đã khóa</span>
+                <% } %>
+              </td>
+              <td><time datetime="<%= account.created_at %>"><%= formatLibraryDateTime(account.created_at) %></time></td>
+              <td class="actions">
+                <% if (isSelf) { %>
+                  <span class="field-help">Tài khoản hiện tại</span>
+                <% } else if (account.is_active) { %>
+                  <form class="inline-action-form" method="post" action="/users/<%= account.id %>/status" data-save-form>
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="lock" />
+                    <button class="button button-secondary button-sm" type="submit" aria-label="Khóa tài khoản <%= account.username %>">Khóa</button>
+                  </form>
+                <% } else { %>
+                  <form class="inline-action-form" method="post" action="/users/<%= account.id %>/status" data-save-form>
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="unlock" />
+                    <button class="button button-primary button-sm" type="submit" aria-label="Mở khóa tài khoản <%= account.username %>">Mở khóa</button>
+                  </form>
+                <% } %>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <div class="catalog-bottom">
+      <span><%= users.length %> tài khoản</span>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

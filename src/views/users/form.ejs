@@ -1,0 +1,128 @@
+<%- include('../partials/header') %>
+<section class="page-heading compact">
+  <div>
+    <p class="eyebrow">QUẢN TRỊ / TÀI KHOẢN</p>
+    <h1><%= pageTitle %></h1>
+  </div>
+  <a class="button button-secondary" href="/users">Danh sách tài khoản</a>
+</section>
+<% if (Object.keys(errors).length) { %>
+  <div class="alert alert-error" role="alert" tabindex="-1" data-error-summary>
+    <strong>Chưa thể tạo tài khoản.</strong> Kiểm tra các trường bên dưới.
+    <% if (errors._form) { %><p><%= errors._form %></p><% } %>
+  </div>
+<% } %>
+<form class="book-form" method="post" action="/users" data-save-form data-user-form>
+  <%- include('../partials/csrf') %>
+  <div class="form-section-heading">
+    <h2>Thông tin đăng nhập</h2>
+  </div>
+  <div class="form-grid">
+    <%- include('../partials/formField', { name: 'username', label: 'Tên đăng nhập', type: 'text', required: true, wide: false, maxLength: 64, help: '3–64 ký tự chữ thường a–z, số, dấu chấm, gạch dưới hoặc gạch ngang.' }) %>
+    <div class="field">
+      <label for="password">Mật khẩu <span aria-hidden="true">*</span></label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        autocomplete="new-password"
+        required
+        minlength="12"
+        maxlength="72"
+        aria-invalid="<%= errors.password ? 'true' : 'false' %>"
+        aria-describedby="password-help<%= errors.password ? ' password-error' : '' %>"
+      />
+      <small id="password-help" class="field-help">Tối thiểu 12 ký tự và tối đa 72 byte UTF-8. Mật khẩu được băm bằng bcrypt.</small>
+      <% if (errors.password) { %><p class="field-error" id="password-error"><%= errors.password %></p><% } %>
+    </div>
+    <div class="field field-wide">
+      <label for="role">Vai trò <span aria-hidden="true">*</span></label>
+      <select
+        id="role"
+        name="role"
+        required
+        aria-invalid="<%= errors.role ? 'true' : 'false' %>"
+        aria-describedby="role-help<%= errors.role ? ' role-error' : '' %>"
+      >
+        <option value="LIBRARIAN"<% if (values.role === 'LIBRARIAN') { %> selected<% } %>>Thủ thư (LIBRARIAN)</option>
+        <option value="ADMIN"<% if (values.role === 'ADMIN') { %> selected<% } %>>Quản trị viên (ADMIN)</option>
+        <option value="READER"<% if (values.role === 'READER') { %> selected<% } %>>Độc giả (READER)</option>
+      </select>
+      <small id="role-help" class="field-help">Chọn vai trò phù hợp. Tài khoản Độc giả cần liên kết hoặc tạo mới một thẻ độc giả.</small>
+      <% if (errors.role) { %><p class="field-error" id="role-error"><%= errors.role %></p><% } %>
+    </div>
+  </div>
+
+  <div class="form-section-heading" data-user-reader-fields<% if (values.role !== 'READER') { %> hidden<% } %>>
+    <h2>Thẻ độc giả liên kết (chỉ áp dụng khi chọn vai trò Độc giả)</h2>
+  </div>
+  <div class="form-grid" data-user-reader-fields<% if (values.role !== 'READER') { %> hidden<% } %>>
+    <div class="field field-wide">
+      <label for="reader_mode">Cách gắn thẻ độc giả</label>
+      <select id="reader_mode" name="reader_mode">
+        <option value="existing"<% if (values.reader_mode === 'existing') { %> selected<% } %>>Gắn với thẻ độc giả có sẵn</option>
+        <option value="new"<% if (values.reader_mode === 'new') { %> selected<% } %>>Tạo thẻ độc giả mới ngay trong cùng giao dịch</option>
+      </select>
+      <small class="field-help">Mỗi thẻ độc giả liên kết tối đa một tài khoản đăng nhập.</small>
+    </div>
+
+    <div class="field field-wide" data-reader-existing<% if (values.reader_mode === 'new') { %> hidden<% } %>>
+      <label for="existing_reader_code">Thẻ độc giả có sẵn</label>
+      <select
+        id="existing_reader_code"
+        name="existing_reader_code"
+        aria-invalid="<%= errors.existing_reader_code ? 'true' : 'false' %>"
+        aria-describedby="existing_reader_code-help<%= errors.existing_reader_code ? ' existing_reader_code-error' : '' %>"
+      >
+        <option value="">-- Chọn thẻ độc giả chưa có tài khoản --</option>
+        <% for (const reader of availableReaders) { %>
+          <option value="<%= reader.code %>"<% if (values.existing_reader_code === reader.code) { %> selected<% } %>><%= reader.code %> · <%= reader.full_name %></option>
+        <% } %>
+      </select>
+      <small id="existing_reader_code-help" class="field-help">
+        <% if (availableReaders.length) { %>
+          Hiển thị <%= availableReaders.length %> thẻ độc giả đang hoạt động chưa gắn tài khoản.
+        <% } else { %>
+          Hiện chưa có thẻ độc giả trống. Chuyển sang tùy chọn tạo thẻ mới ở trên.
+        <% } %>
+      </small>
+      <% if (errors.existing_reader_code) { %><p class="field-error" id="existing_reader_code-error"><%= errors.existing_reader_code %></p><% } %>
+    </div>
+
+    <div class="field" data-reader-new<% if (values.reader_mode !== 'new') { %> hidden<% } %>>
+      <label for="new_reader_code">Mã thẻ độc giả mới</label>
+      <input
+        id="new_reader_code"
+        name="new_reader_code"
+        type="text"
+        maxlength="32"
+        value="<%= values.new_reader_code ?? '' %>"
+        aria-invalid="<%= errors.new_reader_code ? 'true' : 'false' %>"
+        aria-describedby="new_reader_code-help<%= errors.new_reader_code ? ' new_reader_code-error' : '' %>"
+      />
+      <small id="new_reader_code-help" class="field-help">1–32 ký tự chữ hoa, số, gạch dưới hoặc gạch ngang (ví dụ: DOC09).</small>
+      <% if (errors.new_reader_code) { %><p class="field-error" id="new_reader_code-error"><%= errors.new_reader_code %></p><% } %>
+    </div>
+
+    <div class="field" data-reader-new<% if (values.reader_mode !== 'new') { %> hidden<% } %>>
+      <label for="new_reader_name">Họ và tên độc giả mới</label>
+      <input
+        id="new_reader_name"
+        name="new_reader_name"
+        type="text"
+        maxlength="200"
+        value="<%= values.new_reader_name ?? '' %>"
+        aria-invalid="<%= errors.new_reader_name ? 'true' : 'false' %>"
+        aria-describedby="new_reader_name-help<%= errors.new_reader_name ? ' new_reader_name-error' : '' %>"
+      />
+      <small id="new_reader_name-help" class="field-help">Nhập đầy đủ họ tên có dấu tiếng Việt.</small>
+      <% if (errors.new_reader_name) { %><p class="field-error" id="new_reader_name-error"><%= errors.new_reader_name %></p><% } %>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <a class="button button-secondary" href="/users">Hủy</a>
+    <button class="button button-primary" type="submit">Tạo tài khoản</button>
+  </div>
+</form>
+<%- include('../partials/footer') %>

@@ -5,7 +5,37 @@ Giao diện tiếng Việt, bắt đầu tại <http://127.0.0.1:3000/login>.
 
 ## Cài và chạy
 
-### 1. Kiểm tra môi trường và cài phụ thuộc
+### Khởi chạy nhanh 1 lệnh (Khuyên dùng)
+
+Chỉ cần Node.js **24.x**, chạy một lệnh duy nhất (hoặc nhấp đúp `start-goodlib.cmd` trên Windows / chạy `./start-goodlib.sh` trên macOS/Linux):
+
+```powershell
+npm ci
+npm run start:quick
+```
+
+Chế độ tự khởi động lại khi sửa mã nguồn: `npm run dev:quick`.
+
+Lệnh này tự động:
+
+1. Tạo `.env` từ `.env.example` nếu chưa có và tự sinh `SESSION_SECRET` 64 ký tự hex nếu đang trống.
+2. Chạy toàn bộ migration SQLite (`db:migrate`) và nạp 6 đầu sách mẫu (`db:seed`) không ghi đè dữ liệu cũ.
+3. Nếu DB chưa có tài khoản nào, tự tạo sẵn bộ 3 tài khoản demo (`admin`, `librarian`, `reader` gắn thẻ `DOC01`) và in rõ URL `http://127.0.0.1:3000` cùng thông tin đăng nhập ra terminal.
+4. Khởi động máy chủ GoodLib ngay lập tức.
+
+### Quản lý tài khoản trên Web (`/users`, chỉ `ADMIN`)
+
+Sau khi đăng nhập bằng tài khoản **Quản trị viên (`ADMIN`)**, mở mục **Tài khoản** (`/users`) trên thanh điều hướng để:
+
+- Xem danh sách toàn bộ tài khoản, vai trò, thẻ độc giả liên kết và trạng thái hoạt động.
+- Tạo mới tài khoản `ADMIN`, `LIBRARIAN`, hoặc `READER` trực tiếp trên giao diện Web (khi tạo `READER`, có thể gắn với thẻ độc giả có sẵn chưa có tài khoản hoặc tạo thẻ độc giả mới nguyên tử trong cùng giao dịch).
+- Khóa / mở khóa (`is_active`) tài khoản người dùng; hệ thống chặn tự khóa chính mình và chặn khóa quản trị viên hoạt động cuối cùng.
+
+Lệnh CLI `npm run db:create-user` vẫn hoạt động song song với đầy đủ tương thích ngược.
+
+### Cài đặt thủ công từng bước
+
+#### 1. Kiểm tra môi trường và cài phụ thuộc
 
 Cần Node.js **24.x**, npm và Git. Mở terminal tại thư mục chứa `package.json`.
 `npm ci` cài đúng các phiên bản trong `package-lock.json`. SQLite đi cùng

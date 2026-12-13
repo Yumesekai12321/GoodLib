@@ -8,6 +8,7 @@ import { readerPortalRoutes } from './routes/readerPortal.js';
 import { reservationRoutes } from './routes/reservations.js';
 import { settingsRoutes } from './routes/settings.js';
 import { statisticsRoutes } from './routes/statistics.js';
+import { userRoutes } from './routes/users.js';
 import { createAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -48,9 +49,11 @@ export function createApp(
     app.use(security.session, security.csrf, security.routes);
     app.use(readerPortalRoutes(db, security.requireRoles('READER'), { clock }));
     app.use('/settings', security.requireRoles('ADMIN'), settingsRoutes(db, { clock }));
+    app.use('/users', security.requireRoles('ADMIN'), userRoutes(db, { clock }));
     app.use(security.requireRoles('ADMIN', 'LIBRARIAN'));
   } else {
     app.use('/settings', settingsRoutes(db, { clock }));
+    app.use('/users', userRoutes(db, { clock }));
   }
   app.get('/', (req, res) => res.redirect('/books'));
   app.use('/books', bookRoutes(db, { clock }));
