@@ -9,13 +9,13 @@ import { policyService } from './policyService.js';
 import { libraryDate } from '../utils/date.js';
 import { DomainError } from '../utils/errors.js';
 
-export function reservationService(db, { clock = () => new Date() } = {}) {
+export function reservationService(db, { clock = () => new Date(), eventBus = null } = {}) {
   const repo = reservationRepository(db);
   const loansRepo = loanRepository(db);
   const policies = policyService(db, { clock });
-  const loans = loanService(db, { clock });
+  const loans = loanService(db, { clock, eventBus });
 
-  const reserve = db.transaction(({ readerId, bookId }) => {
+  const commitReserve = db.transaction(({ readerId, bookId }) => {
     const instant = clock();
     const now = instant.toISOString();
     const today = libraryDate(instant);
@@ -71,7 +71,7 @@ export function reservationService(db, { clock = () => new Date() } = {}) {
     }
   }).immediate;
 
-  const cancelByReader = db.transaction(({ reservationId, readerId }) => {
+  const commitCancelByReader = db.transaction(({ reservationId, readerId }) => {
     const now = clock().toISOString();
     repo.expireOverdue(now);
     const existing = repo.get(reservationId);
@@ -89,7 +89,7 @@ export function reservationService(db, { clock = () => new Date() } = {}) {
     }
   }).immediate;
 
-  const reject = db.transaction(({ reservationId, actorUserId = null }) => {
+  const commitReject = db.transaction(({ reservationId, actorUserId = null }) => {
     const now = clock().toISOString();
     repo.expireOverdue(now);
     const existing = repo.get(reservationId);
@@ -104,6 +104,33 @@ export function reservationService(db, { clock = () => new Date() } = {}) {
       throw new DomainError('Không thể từ chối yêu cầu đặt mượn.', 409);
     }
   }).immediate;
+
+  function reserve(input) {
+    const created = commitReserve(input);
+    eventBus?.publish('reservation.created', {
+      reservationId: created.id,
+      readerId: created.reader_id,
+      bookId: created.book_id,
+      expiresAt: created.expires_at,
+    });
+    return created;
+  }
+
+  function cancelByReader(input) {
+    commitCancelByReader(input);
+    eventBus?.publish('reservation.cancelled', {
+      reservationId: input.reservationId,
+      readerId: input.readerId,
+    });
+  }
+
+  function reject(input) {
+    commitReject(input);
+    eventBus?.publish('reservation.rejected', {
+      reservationId: input.reservationId,
+      actorUserId: input.actorUserId ?? null,
+    });
+  }
 
   const get = db.transaction((id) => {
     repo.expireOverdue(clock().toISOString());

@@ -67,6 +67,19 @@ classDiagram
     +AppError
   }
 
+  class DomainEventBus {
+    +subscribe(eventType, observer)
+    +subscribeAll(observer)
+    +publish(eventType, payload)
+    +listenerCount(eventType)
+  }
+
+  class CirculationActivityObserver {
+    +handle(event)
+    +recent(count)
+    +counts()
+  }
+
   class RepositoriesLayer {
     +bookRepository(db)
     +bookCopyRepository(db)
@@ -83,9 +96,12 @@ classDiagram
 
   AppFactory --> AuthMiddleware : mounts security
   AppFactory --> Controllers : mounts routes
+  AppFactory --> DomainEventBus : registers observers
+  DomainEventBus --> CirculationActivityObserver : notifies post-commit
   AuthMiddleware --> SqliteSessionStore : persists sessions
   Controllers --> ValidatorsZod : validates req.body/query
   Controllers --> ServicesLayer : executes use cases
   ServicesLayer --> RepositoriesLayer : runs SQL in transaction
+  ServicesLayer --> DomainEventBus : publishes committed events
   ServicesLayer --> FineAndUtils : normalizes & calculates fines
 ```

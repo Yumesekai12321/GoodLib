@@ -11,12 +11,28 @@ import { statisticsRoutes } from './routes/statistics.js';
 import { userRoutes } from './routes/users.js';
 import { createAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { createDomainEventBus } from './events/domainEventBus.js';
+import {
+  createCirculationActivityObserver,
+  registerCirculationObservers,
+} from './events/circulationObservers.js';
 
 export function createApp(
   db,
-  { auth = true, sessionSecret, secureCookies = false, trustLoopbackProxy = false, clock } = {},
+  {
+    auth = true,
+    sessionSecret,
+    secureCookies = false,
+    trustLoopbackProxy = false,
+    clock,
+    eventBus = createDomainEventBus({ clock }),
+  } = {},
 ) {
   const app = express();
+  const activityObserver = createCirculationActivityObserver();
+  registerCirculationObservers(eventBus, activityObserver);
+  app.locals.domainEventBus = eventBus;
+  app.locals.activityObserver = activityObserver;
   app.disable('x-powered-by');
   if (trustLoopbackProxy) app.set('trust proxy', 'loopback');
   app.set('view engine', 'ejs');
@@ -47,7 +63,7 @@ export function createApp(
   if (auth) {
     const security = createAuth(db, { sessionSecret, secureCookies });
     app.use(security.session, security.csrf, security.routes);
-    app.use(readerPortalRoutes(db, security.requireRoles('READER'), { clock }));
+    app.use(readerPortalRoutes(db, security.requireRoles('READER'), { clock, eventBus }));
     app.use('/settings', security.requireRoles('ADMIN'), settingsRoutes(db, { clock }));
     app.use('/users', security.requireRoles('ADMIN'), userRoutes(db, { clock }));
     app.use(security.requireRoles('ADMIN', 'LIBRARIAN'));
@@ -57,10 +73,10 @@ export function createApp(
   }
   app.get('/', (req, res) => res.redirect('/books'));
   app.use('/books', bookRoutes(db, { clock }));
-  app.get('/readers/:id/loans', readerHistory(db, { clock }));
+  app.get('/readers/:id/loans', readerHistory(db, { clock, eventBus }));
   app.use('/readers', readerRoutes(db, { clock }));
-  app.use('/loans', loanRoutes(db, { clock }));
-  app.use('/reservations', reservationRoutes(db, { clock }));
+  app.use('/loans', loanRoutes(db, { clock, eventBus }));
+  app.use('/reservations', reservationRoutes(db, { clock, eventBus }));
   app.use('/statistics', statisticsRoutes(db, { clock }));
   app.use((req, res) =>
     res.status(404).render('errors/error', {

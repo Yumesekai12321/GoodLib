@@ -11,6 +11,7 @@ flowchart TB
     Routes["Express Routes (9 modules · 54 route handlers + / + /readers/:id/loans)\nauth, books, readers, loans, readerPortal, reservations, settings, statistics, users"]
     Ctrl["Controllers (10 modules) + Zod Validators (6 modules)"]
     Svc["Services (14 modules · Transactions & Domain Invariants)\nbook, bookCopy, reader, loan, reservation, policy, statistics, auth, user, stockAudit"]
+    Events["Events & Observers (src/events/)\nDomainEventBus (Subject) -> CirculationActivityObserver"]
     Repo["Repositories (11 modules · Prepared SQL Statements)"]
     Views["EJS Views (33 files: 27 pages + 6 partials)"]
   end
@@ -24,7 +25,7 @@ flowchart TB
   subgraph CLI["Vận hành & Kiểm định (scripts/)"]
     Quick["quick-start.js / start-goodlib.cmd / start-goodlib.sh"]
     Tools["create-user.js · migrate.js · audit-stock.js · benchmark-search.js"]
-    Tests["test.js (109 Integration) · playwright (16 E2E) · smoke.js · acceptance.js"]
+    Tests["test.js (112 Integration) · playwright (16 E2E) · smoke.js · acceptance.js"]
   end
 
   Browser -->|HTTP / Form POST| Sec
@@ -32,6 +33,7 @@ flowchart TB
   Routes --> Ctrl
   Ctrl -->|422 / Render| Views
   Ctrl --> Svc
+  Svc -->|Post-commit events| Events
   Svc --> Repo
   Repo --> Conn
   Conn --> File

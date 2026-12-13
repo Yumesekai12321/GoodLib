@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { loanController } from '../controllers/loanController.js';
 import { loanService } from '../services/loanService.js';
 
-export function loanRoutes(db, { clock } = {}) {
+export function loanRoutes(db, { clock, eventBus } = {}) {
   const router = Router();
-  const controller = loanController(loanService(db, { clock }));
+  const controller = loanController(loanService(db, { clock, eventBus }));
   router.get('/', controller.index);
   router.get('/new', controller.new);
   router.get('/batch', controller.newBatch);
@@ -21,6 +21,6 @@ export function loanRoutes(db, { clock } = {}) {
   return router;
 }
 
-export function readerHistory(db, { clock } = {}) {
-  return loanController(loanService(db, { clock })).readerHistory;
+export function readerHistory(db, { clock, eventBus } = {}) {
+  return loanController(loanService(db, { clock, eventBus })).readerHistory;
 }

@@ -11,7 +11,7 @@ import { calculateOverdueFine } from '../utils/fine.js';
 
 const normalizeCode = (code) => (typeof code === 'string' ? code.trim().toUpperCase() : '');
 
-export function loanService(db, { clock = () => new Date() } = {}) {
+export function loanService(db, { clock = () => new Date(), eventBus = null } = {}) {
   const repository = loanRepository(db);
   const reservations = reservationRepository(db);
   const policies = policyService(db, { clock });
@@ -186,13 +186,22 @@ export function loanService(db, { clock = () => new Date() } = {}) {
 
   function confirmReservation({ reservationId, copyCode = '', actorUserId }) {
     const code = normalizeCode(copyCode);
-    const {
-      items: [loan],
-    } = checkout({
+    const result = checkout({
       reservationId,
       copyCodes: code ? [code] : null,
       copyField: code ? 'copyCode' : 'bookId',
       actorUserId,
+    });
+    const [loan] = result.items;
+    eventBus?.publish('loan.borrowed', {
+      slipId: result.slipId,
+      loanIds: [loan.id],
+      actorUserId: actorUserId ?? null,
+    });
+    eventBus?.publish('reservation.confirmed', {
+      reservationId,
+      loanId: loan.id,
+      actorUserId: actorUserId ?? null,
     });
     return { reservationId, loanId: loan.id };
   }
@@ -214,16 +223,29 @@ export function loanService(db, { clock = () => new Date() } = {}) {
         actorUserId,
         checkoutPreview,
       });
+      eventBus?.publish('loan.borrowed', {
+        slipId: result.slipId,
+        loanIds: result.items.map((item) => item.id),
+        actorUserId: actorUserId ?? null,
+      });
       return result.items[0];
     }
-    return checkout({
+    const result = checkout({
       readerId,
       bookId,
       copyField: 'bookId',
       actorUserId,
       checkoutPreview,
       operationId,
-    }).items[0];
+    });
+    if (!result.items[0]?.existingSlipId) {
+      eventBus?.publish('loan.borrowed', {
+        slipId: result.slipId,
+        loanIds: result.items.map((item) => item.id),
+        actorUserId: actorUserId ?? null,
+      });
+    }
+    return result.items[0];
   }
 
   function borrowBatch({ readerCode, copyCodes, actorUserId, checkoutPreview }) {
@@ -245,13 +267,19 @@ export function loanService(db, { clock = () => new Date() } = {}) {
         );
       scanned.add(code);
     }
-    return checkout({
+    const result = checkout({
       readerCode: normalizeCode(readerCode),
       copyCodes: codes,
       copyField: 'copyCodes',
       actorUserId,
       checkoutPreview,
     });
+    eventBus?.publish('loan.borrowed', {
+      slipId: result.slipId,
+      loanIds: result.items.map((item) => item.id),
+      actorUserId: actorUserId ?? null,
+    });
+    return result;
   }
 
   function enrichLoan(loan, today, policy) {
@@ -306,7 +334,7 @@ export function loanService(db, { clock = () => new Date() } = {}) {
     return { loan, newDue, policy, renewalPreview };
   }
 
-  const renewLoan = db.transaction(({ loanId, actorUserId = null, renewalPreview }) => {
+  const commitRenew = db.transaction(({ loanId, actorUserId = null, renewalPreview }) => {
     const instant = clock();
     const now = instant.toISOString();
     const today = libraryDate(instant);
@@ -324,6 +352,16 @@ export function loanService(db, { clock = () => new Date() } = {}) {
     repository.event({ loanId, type: 'RENEW', previousDue: loan.due_on, newDue, actorUserId, now });
     return { dueOn: newDue };
   }).immediate;
+
+  function renewLoan(input) {
+    const result = commitRenew(input);
+    eventBus?.publish('loan.renewed', {
+      loanId: input.loanId,
+      dueOn: result.dueOn,
+      actorUserId: input.actorUserId ?? null,
+    });
+    return result;
+  }
 
   const events = db.transaction((id) => ({ loan: get(id), events: repository.activity(id) }));
 
@@ -363,7 +401,7 @@ export function loanService(db, { clock = () => new Date() } = {}) {
     return buildReturnPreview(loan);
   });
 
-  const returnLoan = db.transaction(({ loanId, actorUserId = null, finePreview }) => {
+  const commitReturn = db.transaction(({ loanId, actorUserId = null, finePreview }) => {
     const loan = get(loanId);
     if (loan.returned_on !== null) throw new DomainError('Lượt mượn đã được trả.', 409);
     const instant = clock();
@@ -394,6 +432,17 @@ export function loanService(db, { clock = () => new Date() } = {}) {
     repository.event({ loanId, type: 'RETURN', actorUserId, now });
     return { loanId, overdueDays, fineAmount, fineRateApplied };
   }).immediate;
+
+  function returnLoan(input) {
+    const result = commitReturn(input);
+    eventBus?.publish('loan.returned', {
+      loanId: result.loanId,
+      overdueDays: result.overdueDays,
+      fineAmount: result.fineAmount,
+      actorUserId: input.actorUserId ?? null,
+    });
+    return result;
+  }
 
   const list = db.transaction(
     ({ status = 'all', readerId = null, overdue = false, page = 1 } = {}) => {
