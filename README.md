@@ -314,7 +314,7 @@ viên đối chiếu. Mỗi Sprint có tám file cá nhân.
    màn hình nghiệp vụ. Bạn đọc lấy lịch sử theo hồ sơ liên kết với phiên.
 
 Đặc tả hiện hành theo Excel nằm trong
-[SRS Sprint 2–3](specs/001-circulation-and-access/spec.md).
+[SRS Sprint 2–3](specs/001-circulation-and-access/spec.md). Bộ 6 sơ đồ UML và Database ERD nằm trong [thư mục sơ đồ](docs/diagrams/README.md).
 [Đặc tả cũ](<initial (1).md>) là tài liệu tham chiếu.
 
 ## Xử lý lỗi khi cài/chạy
