@@ -48,18 +48,21 @@ if (userForm) {
   const existingFields = userForm.querySelectorAll('[data-reader-existing]');
   const newFields = userForm.querySelectorAll('[data-reader-new]');
 
+  function setContainerHidden(nodes, hidden) {
+    nodes.forEach((node) => {
+      node.hidden = hidden;
+      node.querySelectorAll('input, select, textarea, button').forEach((control) => {
+        control.disabled = hidden;
+      });
+    });
+  }
+
   function syncUserReaderFields() {
     const isReader = roleSelect?.value === 'READER';
     const isNewMode = modeSelect?.value === 'new';
-    readerSections.forEach((node) => {
-      node.hidden = !isReader;
-    });
-    existingFields.forEach((node) => {
-      node.hidden = !isReader || isNewMode;
-    });
-    newFields.forEach((node) => {
-      node.hidden = !isReader || !isNewMode;
-    });
+    setContainerHidden(readerSections, !isReader);
+    setContainerHidden(existingFields, !isReader || isNewMode);
+    setContainerHidden(newFields, !isReader || !isNewMode);
   }
 
   roleSelect?.addEventListener('change', syncUserReaderFields);

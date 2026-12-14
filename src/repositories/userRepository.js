@@ -29,6 +29,9 @@ export function userRepository(db) {
   const updateActiveStatus = db.prepare(
     'UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?',
   );
+  const deleteUserSessions = db.prepare(
+    "DELETE FROM sessions WHERE json_extract(data, '$.userId') = ?",
+  );
 
   return {
     listUsers: () => selectAllUsers.all(),
@@ -37,5 +40,6 @@ export function userRepository(db) {
     findReaderByCode: (code) => selectReaderByCode.get(code),
     countActiveAdmins: () => selectActiveAdminCount.get().count,
     setActive: (id, isActive, timestamp) => updateActiveStatus.run(isActive ? 1 : 0, timestamp, id),
+    revokeSessions: (userId) => deleteUserSessions.run(userId),
   };
 }

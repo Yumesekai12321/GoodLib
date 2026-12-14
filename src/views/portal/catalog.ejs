@@ -18,7 +18,7 @@
   <% if (!books.length) { %>
     <div class="empty-state"><h2><%= q ? 'Không tìm thấy sách phù hợp' : 'Danh mục đang trống' %></h2></div>
   <% } else { %>
-    <p class="catalog-note" id="reservation-hold-note">Thời hạn giữ sách sau khi đặt: <%= policy.reservation_hold_hours %> giờ.</p>
+    <p class="catalog-note" id="reservation-hold-note">Thời hạn giữ sách sau khi đặt: <%= policy.reservation_hold_hours %> giờ. <strong>Còn trong kho</strong> gồm cả các bản đang được giữ; <strong>Có thể mượn</strong> là số bản còn trong kho và chưa được giữ.</p>
     <div class="table-wrap catalog-results" tabindex="0" role="region" aria-label="Bảng sách, có thể cuộn ngang">
       <table role="table">
         <caption class="sr-only">Sách trong danh mục</caption>

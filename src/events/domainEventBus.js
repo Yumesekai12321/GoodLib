@@ -2,7 +2,10 @@
  * In-process Subject / Event Bus implementing the Observer pattern for
  * post-commit domain events.
  */
-export function createDomainEventBus({ clock = () => new Date() } = {}) {
+export function createDomainEventBus({
+  clock = () => new Date(),
+  onError = (error) => console.error('[DomainEventBus]', error),
+} = {}) {
   const listeners = new Map();
 
   function addListener(eventType, observer) {
@@ -40,8 +43,20 @@ export function createDomainEventBus({ clock = () => new Date() } = {}) {
     };
     const exact = listeners.get(eventType);
     const wildcard = listeners.get('*');
-    for (const observer of exact ? [...exact] : []) observer(event);
-    for (const observer of wildcard ? [...wildcard] : []) observer(event);
+    for (const observer of exact ? [...exact] : []) {
+      try {
+        observer(event);
+      } catch (error) {
+        onError(error, event);
+      }
+    }
+    for (const observer of wildcard ? [...wildcard] : []) {
+      try {
+        observer(event);
+      } catch (error) {
+        onError(error, event);
+      }
+    }
     return event;
   }
 

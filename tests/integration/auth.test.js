@@ -23,7 +23,7 @@ function fixture(t, makeApp = createApp) {
   migrate(db);
   t.after(() => {
     db.close();
-    rmSync(folder, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
   return {
     db,

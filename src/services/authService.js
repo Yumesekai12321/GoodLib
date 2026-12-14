@@ -127,6 +127,7 @@ export function authService(db) {
         account?.password_hash ?? dummyHash,
       );
       if (!account || !password.success || !matches) return { user: null };
+      repository.clearAttempts(`user:${ip}:${account.username}`);
       const { id, role } = account;
       return { user: { id, username: account.username, role } };
     },

@@ -28,6 +28,7 @@ export function authRepository(db) {
     INSERT INTO login_attempts (bucket, attempts, expires_at) VALUES (?, 1, ?)
     ON CONFLICT(bucket) DO UPDATE SET attempts = attempts + 1
   `);
+  const clearAttempts = db.prepare('DELETE FROM login_attempts WHERE bucket = ?');
 
   return {
     createUser: (values) => insertUser.get(values),
@@ -39,6 +40,7 @@ export function authRepository(db) {
     removeExpiredAttempts: (now) => deleteExpiredAttempts.run(now),
     findAttempts: (bucket) => findAttempts.get(bucket),
     addAttempt: (bucket, expiresAt) => addAttempt.run(bucket, expiresAt),
+    clearAttempts: (bucket) => clearAttempts.run(bucket),
   };
 }
 

@@ -19,7 +19,7 @@ function fixture(t) {
   const app = createApp(db, { sessionSecret: randomBytes(32).toString('hex') });
   t.after(() => {
     db.close();
-    rmSync(folder, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
   return { db, app, folder, filename };
 }

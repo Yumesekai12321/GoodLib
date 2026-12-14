@@ -25,6 +25,10 @@ export const policySchema = z
       168,
       'Thời gian giữ đặt mượn phải là số nguyên từ 1 đến 168 giờ.',
     ),
+    policyVersion: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/, 'Hãy tải lại trang để lấy phiên bản cấu hình mới nhất.')
+      .optional(),
   })
   .refine(
     (data) =>

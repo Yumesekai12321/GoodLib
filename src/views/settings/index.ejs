@@ -14,11 +14,12 @@
 <% } %>
 <form class="book-form" method="post" action="/settings" data-save-form>
   <%- include('../partials/csrf') %>
+  <input type="hidden" name="policyVersion" value="<%= policyVersion %>" />
   <div class="form-section-heading">
     <h2>Thông số lưu thông</h2>
   </div>
   <div class="form-grid">
-    <%- include('../partials/formField', { name: 'max_open_loans', label: 'Số bản mượn tối đa mỗi độc giả', type: 'number', required: true, wide: false, minValue: 1, maxValue: 50, help: 'Số nguyên từ 1 đến 50 bản chưa trả cùng lúc.' }) %>
+    <%- include('../partials/formField', { name: 'max_open_loans', label: 'Số bản tối đa mỗi độc giả được mượn hoặc giữ', type: 'number', required: true, wide: false, minValue: 1, maxValue: 50, help: 'Số nguyên từ 1 đến 50 (tính cả bản đang mượn và bản đang giữ). Ví dụ: hạn mức 5, đang mượn 3 và giữ 1 thì còn 1 chỗ.' }) %>
     <%- include('../partials/formField', { name: 'loan_days', label: 'Số ngày mượn mặc định', type: 'number', required: true, wide: false, minValue: 1, maxValue: 365, help: 'Số nguyên từ 1 đến 365 ngày lịch cho mỗi phiếu mới.' }) %>
     <%- include('../partials/formField', { name: 'max_renewals', label: 'Số lần gia hạn tối đa', type: 'number', required: true, wide: false, minValue: 0, maxValue: 10, help: 'Số nguyên từ 0 đến 10. Đặt 0 để tắt gia hạn.' }) %>
     <%- include('../partials/formField', { name: 'renewal_days', label: 'Số ngày cộng thêm khi gia hạn', type: 'number', required: true, wide: false, minValue: 1, maxValue: 365, help: 'Số nguyên từ 1 đến 365 ngày lịch cho mỗi lần gia hạn.' }) %>

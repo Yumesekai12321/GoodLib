@@ -1,4 +1,5 @@
 import { policyFieldErrors, policySchema } from '../validators/policySchemas.js';
+import { policyVersionToken } from '../services/policyService.js';
 
 const fieldNames = [
   'max_open_loans',
@@ -27,6 +28,7 @@ export function policyController(service) {
       errors,
       flash,
       policy,
+      policyVersion: policyVersionToken(policy),
     });
   }
 
@@ -51,7 +53,24 @@ export function policyController(service) {
           status: 422,
         });
       }
-      service.update(parsed.data, { actorUserId: res.locals.currentUser?.id ?? null });
+      const { policyVersion, ...policyValues } = parsed.data;
+      try {
+        service.update(policyValues, {
+          actorUserId: res.locals.currentUser?.id ?? null,
+          expectedVersion: policyVersion ?? null,
+        });
+      } catch (error) {
+        if (error.status === 409) {
+          const latest = service.get();
+          return renderForm(res, {
+            values: formValues(latest),
+            errors: { _form: error.message },
+            policy: latest,
+            status: 409,
+          });
+        }
+        throw error;
+      }
       return res.redirect(303, '/settings?notice=saved');
     },
   };

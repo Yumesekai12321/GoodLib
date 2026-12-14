@@ -21,6 +21,9 @@ export function userService(db, { clock = () => new Date() } = {}) {
       }
     }
     repository.setActive(target.id, shouldActivate, clock().toISOString());
+    if (!shouldActivate) {
+      repository.revokeSessions(target.id);
+    }
     return repository.findById(target.id);
   });
 

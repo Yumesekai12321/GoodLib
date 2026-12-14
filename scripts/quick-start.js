@@ -93,12 +93,31 @@ export function ensureEnvFile(rootDir = projectRoot) {
 }
 
 export async function ensureDemoUsers(db) {
-  const existingCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
-  if (existingCount > 0) {
+  const existingUsers = db.prepare('SELECT username FROM users').all();
+  const demoUsernames = new Set(demoAccounts.map((account) => account.username));
+  const hasNonDemoUser = existingUsers.some((row) => !demoUsernames.has(row.username));
+  if (hasNonDemoUser) {
     return { seeded: false, accounts: [] };
   }
+  const existingSet = new Set(existingUsers.map((row) => row.username));
+  const missingAccounts = demoAccounts.filter((account) => !existingSet.has(account.username));
+  if (missingAccounts.length === 0) {
+    return { seeded: false, accounts: [] };
+  }
+  for (const account of missingAccounts) {
+    if (account.readerCode) {
+      const reader = db
+        .prepare('SELECT id, is_active FROM readers WHERE code = ?')
+        .get(account.readerCode);
+      if (reader && !reader.is_active) {
+        throw new Error(
+          `Không thể khởi tạo tài khoản mẫu ${account.username} vì thẻ độc giả ${account.readerCode} đang ở trạng thái lưu trữ.`,
+        );
+      }
+    }
+  }
   const created = [];
-  for (const account of demoAccounts) {
+  for (const account of missingAccounts) {
     await provisionUser(db, account);
     created.push(account);
   }

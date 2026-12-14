@@ -25,7 +25,7 @@ export function fixture(t) {
   migrate(db);
   t.after(() => {
     if (db.open) db.close();
-    rmSync(folder, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
   const service = bookService(db);
   return {

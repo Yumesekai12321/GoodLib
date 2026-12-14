@@ -41,7 +41,7 @@ export function createAuth(db, { sessionSecret, secureCookies = false } = {}) {
     res.locals.csrfToken = req.session.csrfToken;
     if (!safeMethods.has(req.method)) {
       if (!matchesToken(req.body?._csrf, res.locals.csrfToken))
-        return next(new DomainError('Mã xác thực biểu mẫu không hợp lệ. Hãy tải lại trang.', 403));
+        return next(new DomainError('Không thể gửi biểu mẫu. Hãy tải lại trang và thử lại.', 403));
       delete req.body._csrf;
     }
     next();

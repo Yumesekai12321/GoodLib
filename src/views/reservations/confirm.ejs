@@ -9,8 +9,20 @@
   <% if (error) { %>
     <div class="alert alert-error" id="reservation-confirm-error" role="alert" tabindex="-1" data-error-summary><%= error %></div>
   <% } %>
+  <%
+    const statusLabels = {
+      CONFIRMED: 'Đã cho mượn',
+      CANCELLED: 'Đã hủy',
+      REJECTED: 'Đã từ chối',
+      EXPIRED: 'Đã hết hạn',
+    };
+  %>
   <% if (reservation.status !== 'PENDING') { %>
-    <p>Yêu cầu này hiện ở trạng thái: <strong><%= reservation.status %></strong>.</p>
+    <% if (reservation.status === 'EXPIRED') { %>
+      <p>Yêu cầu này đã hết hạn giữ sách (<strong><%= statusLabels.EXPIRED %></strong>).</p>
+    <% } else { %>
+      <p>Yêu cầu này hiện ở trạng thái: <strong><%= statusLabels[reservation.status] ?? reservation.status %></strong>.</p>
+    <% } %>
   <% } else { %>
     <form method="post" action="/reservations/<%= reservation.id %>/confirm" data-save-form>
       <%- include('../partials/csrf') %>
